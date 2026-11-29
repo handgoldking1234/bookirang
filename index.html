@@ -1291,6 +1291,7 @@ class Component extends DCLogic {
     var words = a.words && a.words.length ? a.words : (lp.words || []);
     var q0 = lp.questions[0];
     var first = (q0.teach ? q0.teach + ' ' : '') + q0.q;
+    window.BookTalk.listen.prepare((lp.words || []).map(function (w) { return w.en; }).concat((lp.goals || []).map(function (g) { return g.en; })));
     this.setState({
       thinking: false, lessonPlan: lp, analysis: Object.assign({}, a, { words: words }), startedAt: Date.now(),
       messages: this.state.messages.concat([{ role: 'tutor', kind: 'goals', title: lp.title || a.title, goals: lp.goals || [], qCount: lp.questions.length }, { role: 'tutor', text: first, ko: q0.teachKo || '' }]),
@@ -1358,6 +1359,8 @@ class Component extends DCLogic {
     var a = this.state.analysis, lp = this.state.lessonPlan;
     var talkOnly = msgs.filter(function (m) { return !m.kind; });
     var sentAt = Date.now(), kidAt = msgs.length - 1;
+    var li0 = window.BookTalk.listen.info() || {}, sttSeconds = 0;
+    if (li0.path === 'live' && li0.liveMs) { sttSeconds = li0.liveMs / 1000; li0.liveMs = 0; }
     // 고친 문장은 도란이 답을 기다리지 않고 따로 받아서, 오면 아이 말풍선에 붙인다
     var qNow = (lp.questions && lp.questions[this.state.step]) ? lp.questions[this.state.step].q : '';
     this.api({ task: 'fix', text: text, q: qNow, level: this.state.level })
@@ -1367,7 +1370,7 @@ class Component extends DCLogic {
         list[kidAt] = Object.assign({}, m, { fix: f.fix || '', why: f.why || '', checked: true });
         self.setState({ messages: list });
       }).catch(function () {});
-    this.api({ task: 'chat', extras: false, plan: Object.assign({ level: this.state.level }, lp), step: this.state.step, off: this.state.off, deep: this.state.deep || 0,
+    this.api({ task: 'chat', extras: false, sttSeconds: sttSeconds, plan: Object.assign({ level: this.state.level }, lp), step: this.state.step, off: this.state.off, deep: this.state.deep || 0,
       passage: a.passage, title: a.title, level: this.state.level, history: talkOnly, kidTurns: turns,
       voice: window.BookTalk.voice.style() })   // 도란이 첫마디 목소리를 답과 함께 받아 바로 말한다
       .then(function (r) {
@@ -1383,7 +1386,7 @@ class Component extends DCLogic {
         });
         if (/[?&]debug/.test(location.search)) {   // 주소 끝에 ?debug 를 붙이면 단계별 걸린 시간을 보여 준다
           var li = window.BookTalk.listen.info ? window.BookTalk.listen.info() : {}, sec = function (v) { return v != null ? (v / 1000).toFixed(1) + '초' : '-'; };
-          self.setState({ err: '⏱ 말→글자 ' + sec(li.sttMs) + ' · 도란이 답 ' + sec(r.timing && r.timing.answer) + ' · 첫마디 목소리 ' + sec(r.timing && r.timing.voice) + ' · 답 받기까지 ' + sec(Date.now() - sentAt) });
+          self.setState({ err: '⏱ 말→글자 ' + sec(li.sttMs) + (li.path === 'live' ? '(실시간)' : '(녹음 올림' + (li.liveNote ? ': ' + li.liveNote : li.live ? ': ' + li.live : '') + ')') + ' · 도란이 답 ' + sec(r.timing && r.timing.answer) + ' · 첫마디 목소리 ' + sec(r.timing && r.timing.voice) + ' · 답 받기까지 ' + sec(Date.now() - sentAt) });
         }
         if (r.ko) { window.BookTalk.voice.say(r.ko, function () { window.BookTalk.voice.say(r.reply); }, r.audio); window.BookTalk.voice.prefetch(r.reply); }
         else window.BookTalk.voice.say(r.reply, null, r.audio);
@@ -1546,7 +1549,7 @@ class Component extends DCLogic {
     this._pronCancel = false;
     this.patchWs({ pron: 'listening', heard: '', note: '' });
     L.start({
-      words: [],
+      words: [], live: false,
       onState: function (st) { if (!self.state.ws || self._pronCancel) return; if (st === 'thinking') self.patchWs({ pron: 'checking' }); },
       onText: function (t) {
         if (!self.state.ws || self._pronCancel) return;

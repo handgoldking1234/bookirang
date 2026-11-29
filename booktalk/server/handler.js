@@ -334,6 +334,8 @@ async function chat(body) {
   if (!messages.length) messages.push({ role: 'user', content: '(대화 시작)' });
 
   // 고친 문장은 아이 말만 보면 되므로 도란이 답과 동시에 만든다 (기다리는 시간에 더해지지 않게)
+  const liveSec = Math.max(0, Math.min(120, Number(body.sttSeconds) || 0));
+  if (liveSec) { const lm = OPTS.liveSttModel || 'gpt-live-transcribe'; usage.record({ provider: 'openai', model: lm, seconds: Number(liveSec.toFixed(1)), cost_usd: usage.sttCost(lm, liveSec) }); }
   const t0 = Date.now();
   const extras = body.extras !== false;   // 새 앱은 고친 문장·번역을 따로(task 'fix'/'gloss') 받아서 답을 기다리게 하지 않는다
   const fixP = extras ? fixSentence(kidLast, cur.q, p.level || body.level).catch(() => ({ fix: '', why: '' })) : Promise.resolve({ fix: '', why: '' });
@@ -576,6 +578,29 @@ async function transcribe(body) {
   return { text: String(data.text || '').trim() };
 }
 
+// 6-1) 실시간 받아 적기용 임시 열쇠: 앱이 아이가 말하는 동안 소리를 OpenAI로 바로 보내 글자로 바꾸게 한다.
+// 진짜 API 키는 서버에만 두고, 10분짜리 받아 적기 전용 열쇠만 앱에 준다. (앱은 이 길이 안 되면 예전처럼 녹음을 올린다)
+const SECRET_URL = 'https://api.openai.com/v1/realtime/client_secrets';
+async function sttToken(body) {
+  const model = OPTS.liveSttModel || 'gpt-live-transcribe';
+  const keywords = (body.words || []).map((w) => String(w || '').replace(/[<>\r\n]/g, ' ').trim())
+    .filter((w) => w && w.length <= 40 && w.indexOf('...') < 0).slice(0, 20);
+  const transcription = { model, languages: ['en', 'ko'],
+    prompt: 'A Korean elementary school child is practicing English and may mix in Korean. Write English words in English letters exactly as heard, never in Hangul. Keep grammar mistakes as spoken.' };
+  if (keywords.length) transcription.keywords = keywords;
+  const mint = (tr) => fetch(SECRET_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + OPTS.openaiKey },
+    body: JSON.stringify({ expires_after: { anchor: 'created_at', seconds: 600 },
+      session: { type: 'transcription', audio: { input: { format: { type: 'audio/pcm', rate: 24000 }, transcription: tr, turn_detection: null } } } })
+  });
+  let res = await mint(transcription);
+  if (res.status === 400) res = await mint({ model });   // 덧붙인 설정을 받지 않으면 모델만 정해서 다시
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.value) throw new Error((data.error && data.error.message) || ('실시간 받아 적기 열쇠를 만들지 못했어요 ' + res.status));
+  return { value: data.value, expiresAt: (data.expires_at || 0) * 1000, model };
+}
+
 async function handleTask(body, options) {
   const o = options || {};
   OPTS = Object.assign({}, o, {
@@ -593,6 +618,10 @@ async function handleTask(body, options) {
   if (body.task === 'transcribe') {
     if (!OPTS.openaiKey) throw new Error('서버에 OPENAI_API_KEY가 설정되지 않았어요');
     return transcribe(body);
+  }
+  if (body.task === 'sttToken') {
+    if (!OPTS.openaiKey) throw new Error('서버에 OPENAI_API_KEY가 설정되지 않았어요');
+    return sttToken(body);
   }
   if (body.task === 'tts') {
     if (!OPTS.openaiKey) throw new Error('서버에 OPENAI_API_KEY가 설정되지 않았어요');
