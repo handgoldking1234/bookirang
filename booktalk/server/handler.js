@@ -68,7 +68,7 @@ async function callClaude(opts) {
 // 대화(fast) 호출은 '생각'을 끈다. 최신 모델은 기본으로 답하기 전에 생각을 해서, 대답 한 번에 몇 초씩 더 걸린다.
 // 모델이 이 설정을 받지 않으면(400) 한 번만 설정 없이 다시 보내고, 이 서버가 켜져 있는 동안은 다시 시도하지 않는다.
 let fastUnsupported = false;
-async function callClaudeOnce({ system, messages, maxTokens = 1024, model, json, fast }) {
+async function callClaudeOnce({ system, messages, maxTokens = 1024, model, json, fast, onText }) {
   const useFast = fast && !fastUnsupported;
   const output = {};
   if (json) output.format = { type: 'json_schema', schema: json };
@@ -76,7 +76,8 @@ async function callClaudeOnce({ system, messages, maxTokens = 1024, model, json,
   // temperature는 보내지 않는다: 최신 Claude 모델은 이 설정을 받지 않는다 (보내면 요청이 거절됨)
   const req = Object.assign({ model, max_tokens: maxTokens, system, messages },
     Object.keys(output).length ? { output_config: output } : {},
-    useFast ? { thinking: { type: 'disabled' } } : {});
+    useFast ? { thinking: { type: 'disabled' } } : {},
+    onText ? { stream: true } : {});
   const started = Date.now();
   const res = await fetch(API_URL, {
     method: 'POST',
@@ -87,13 +88,14 @@ async function callClaudeOnce({ system, messages, maxTokens = 1024, model, json,
     },
     body: JSON.stringify(req)
   });
+  if (onText && res.ok) return readStream(res, model, started, onText);
   const data = await res.json();
   const ms = Date.now() - started;
   if (!res.ok) {
     const msg = (data && data.error && data.error.message) || ('Claude API 오류 ' + res.status);
     if (useFast && res.status === 400 && /thinking|effort/i.test(msg)) {
       fastUnsupported = true;
-      return callClaudeOnce({ system, messages, maxTokens, model, json, fast: false });
+      return callClaudeOnce({ system, messages, maxTokens, model, json, fast: false, onText });
     }
     usage.record({ provider: 'anthropic', model, ok: false, error: msg, ms });
     throw new Error(msg);
@@ -112,6 +114,62 @@ async function callClaudeOnce({ system, messages, maxTokens = 1024, model, json,
     return { text: JSON.stringify(input), stop: data.stop_reason };
   }
   return { text: (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join(''), stop: data.stop_reason };
+}
+
+// 스트리밍 응답(SSE) 읽기: 글자 조각이 올 때마다 onText(지금까지의 글)를 부르고, 끝나면 보통 호출과 같은 모양을 돌려준다
+async function readStream(res, model, started, onText) {
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '', text = '', stop = '', inTok = 0, outTok = 0, realModel = model;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf('\n')) > -1) {
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if (!line.startsWith('data:')) continue;
+      let ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      if (ev.type === 'message_start' && ev.message) {
+        const u = ev.message.usage || {};
+        inTok = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+        realModel = ev.message.model || model;
+      } else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') {
+        text += ev.delta.text;
+        try { onText(text); } catch (e) {}
+      } else if (ev.type === 'message_delta') {
+        if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason;
+        if (ev.usage && ev.usage.output_tokens) outTok = ev.usage.output_tokens;
+      } else if (ev.type === 'error') {
+        const msg = (ev.error && ev.error.message) || 'Claude 스트림 오류';
+        usage.record({ provider: 'anthropic', model, ok: false, error: msg, ms: Date.now() - started });
+        throw new Error(msg);
+      }
+    }
+  }
+  usage.record({ provider: 'anthropic', model: realModel, input_tokens: inTok, output_tokens: outTok, cost_usd: usage.claudeCost(model, inTok, outTok), ms: Date.now() - started });
+  return { text, stop };
+}
+
+// 아직 만들어지는 중인 JSON에서 "reply" 값의 앞부분을 꺼낸다 (끝까지 안 왔어도 된다)
+function partialReply(raw) {
+  const m = /"reply"\s*:\s*"((?:[^"\\]|\\.)*)("?)/.exec(raw);
+  if (!m) return null;
+  let body = m[1];
+  if (/\\$/.test(body) && !/\\\\$/.test(body)) body = body.slice(0, -1);   // 반쯤 온 이스케이프는 버린다
+  let txt; try { txt = JSON.parse('"' + body.replace(/\\u[0-9a-fA-F]{0,3}$/, '') + '"'); } catch (e) { return null; }
+  return { text: txt.replace(/\s+/g, ' ').trim(), closed: m[2] === '"' };
+}
+
+// 지금까지 온 답에서 '끝난 문장'만으로 첫마디를 만들 수 있으면 돌려준다
+function earlyFirst(p) {
+  if (!p) return '';
+  const t = p.text;
+  if (p.closed) return firstPart(t);
+  const ends = t.match(/^.*[.!?]["')\]]*(?=\s)/);    // 뒤에 띄어쓰기가 온 마지막 문장부호까지 = 확실히 끝난 문장들
+  if (!ends) return '';
+  const f = firstPart(ends[0]);
+  return f.length >= 20 && t.indexOf(f) === 0 ? f : '';
 }
 
 function parseJson(text) {
@@ -277,11 +335,21 @@ async function chat(body) {
 
   // 고친 문장은 아이 말만 보면 되므로 도란이 답과 동시에 만든다 (기다리는 시간에 더해지지 않게)
   const t0 = Date.now();
-  const fixP = fixSentence(kidLast, cur.q, p.level || body.level).catch(() => ({ fix: '', why: '' }));
+  const extras = body.extras !== false;   // 새 앱은 고친 문장·번역을 따로(task 'fix'/'gloss') 받아서 답을 기다리게 하지 않는다
+  const fixP = extras ? fixSentence(kidLast, cur.q, p.level || body.level).catch(() => ({ fix: '', why: '' })) : Promise.resolve({ fix: '', why: '' });
+
+  // 답이 만들어지는 동안 첫 문장이 끝나면 바로 그 문장의 목소리를 만들기 시작한다
+  const wantVoice = !!(body.voice && OPTS.openaiKey);
+  let early = null;
+  const onText = wantVoice ? (raw) => {
+    if (early) return;
+    const f = earlyFirst(partialReply(raw));
+    if (f) early = { text: f, p: tts({ text: f, voice: body.voice }).catch(() => null) };
+  } : undefined;
 
   let r;
   try {
-    r = parseJson(await callClaude({ system, messages, maxTokens: 4000, model: OPTS.chatModel, json: SCHEMA.chat, fast: true }));
+    r = parseJson((await callClaudeOnce({ system, messages, maxTokens: 4000, model: OPTS.chatModel, json: SCHEMA.chat, fast: true, onText })).text);
   } catch (e) {
     // 형식이 깨지면 한 번만 다시 (더 보수적으로)
     r = parseJson(await callClaude({ system, messages, maxTokens: 4000, model: OPTS.chatModel, json: SCHEMA.chat, fast: true }));
@@ -308,10 +376,15 @@ async function chat(body) {
   // 목소리를 같은 응답에 담아 보내면 앱이 서버를 한 번 더 부르지 않고 바로 말할 수 있다.
   const spoken = ko || reply;                       // 한국어 도움말이 있으면 그걸 먼저 말한다
   const first = firstPart(spoken);
-  const audioP = body.voice && OPTS.openaiKey
-    ? tts({ text: first, voice: body.voice }).then((a) => ({ text: first, audio: a.audio, mime: a.mime })).catch(() => null)
-    : Promise.resolve(null);
-  const glossP = ko ? Promise.resolve('') : glossKo(reply).catch(() => '');
+  let audioP = Promise.resolve(null);
+  if (wantVoice) {
+    // 미리 만든 첫 문장이 최종 답의 앞부분과 같으면 그대로 쓰고, 아니면(답을 고쳐 붙였거나 한국어 도움말이 먼저면) 새로 만든다
+    const useEarly = early && spoken.indexOf(early.text) === 0;
+    audioP = useEarly
+      ? early.p.then((a) => (a ? { text: early.text, audio: a.audio, mime: a.mime } : null))
+      : tts({ text: first, voice: body.voice }).then((a) => ({ text: first, audio: a.audio, mime: a.mime })).catch(() => null);
+  }
+  const glossP = ko || !extras ? Promise.resolve('') : glossKo(reply).catch(() => '');
   const t1 = Date.now();
   const [fx, gloss, audio] = await Promise.all([fixP, glossP, audioP]);
 
@@ -489,7 +562,7 @@ async function transcribe(body) {
   form.append('file', new Blob([buf], { type: mime }), 'speech.' + ext);
   form.append('model', OPTS.sttModel || 'gpt-4o-mini-transcribe');
   const words = (body.words || []).slice(0, 20).join(', ');
-  form.append('prompt', 'A Korean elementary school child is practicing English. The child may speak English, Korean, or mix both' + (words ? '. English words that may appear: ' + words : '') + '. Write Korean in Hangul and keep the child\'s English grammar mistakes as spoken.');
+  form.append('prompt', 'A Korean elementary school child is practicing English. The child may speak English, Korean, or mix both' + (words ? '. English words that may appear: ' + words : '') + '. Write English words in English letters exactly as heard, even with a Korean accent — never write English words in Hangul. Use Hangul only for words that are actually Korean. Keep the child\'s English grammar mistakes as spoken.');
   const res = await fetch(STT_URL, { method: 'POST', headers: { authorization: 'Bearer ' + OPTS.openaiKey }, body: form });
   const data = await res.json().catch(() => ({}));
   const sttModel = OPTS.sttModel || 'gpt-4o-mini-transcribe';
@@ -509,6 +582,12 @@ async function handleTask(body, options) {
     ocrModel: o.model || o.ocrModel || DEFAULT_OCR_MODEL,
     chatModel: o.model || o.chatModel || DEFAULT_CHAT_MODEL
   });
+  // 깨우기: 아이가 마이크를 누르면 보낸다. 서버를 미리 깨우고 Claude·OpenAI와의 연결을 미리 열어 두어 첫 대답이 늦지 않게 (비용 없음)
+  if (body.task === 'warm') {
+    const ping = (u) => fetch(u, { method: 'GET' }).then((r) => r.arrayBuffer()).catch(() => null);
+    await Promise.race([Promise.all([ping('https://api.anthropic.com/v1/models'), OPTS.openaiKey ? ping('https://api.openai.com/v1/models') : null]), new Promise((r) => setTimeout(r, 1500))]);
+    return { ok: true };
+  }
   if (body.task === 'config') return { claude: !!OPTS.apiKey, tts: !!OPTS.openaiKey, stt: !!OPTS.openaiKey, mail: mail.enabled() };
   if (body.task === 'mail') return mail.send(body, { childId: body.cid, ip: o.ip });
   if (body.task === 'transcribe') {
@@ -524,6 +603,8 @@ async function handleTask(body, options) {
   if (body.task === 'plan') return plan(body);
   if (body.task === 'chat') return chat(body);
   if (body.task === 'word') return word(body);
+  if (body.task === 'fix') return fixSentence(String(body.text || ''), String(body.q || ''), body.level).catch(() => ({ fix: '', why: '' }));
+  if (body.task === 'gloss') return { ko: await glossKo(String(body.text || '').slice(0, 600)) };
   if (body.task === 'report') return report(body);
   if (body.task === 'period') return period(body);
   throw new Error('알 수 없는 요청이에요');

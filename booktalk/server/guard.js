@@ -89,7 +89,7 @@ async function check(req, body) {
   if (!originAllowed(req)) return { status: 403, message: '허용되지 않은 곳에서 온 요청이에요', reason: 'origin' };
   const big = sizeProblem(body);
   if (big) return { status: 413, message: big, reason: 'size' };
-  if (body.task === 'config') return null;
+  if (body.task === 'config' || body.task === 'warm') return null;
 
   const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
   const ipMax = num(process.env.LIMIT_IP_PER_DAY, 1500);

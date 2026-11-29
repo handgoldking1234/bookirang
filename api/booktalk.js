@@ -14,7 +14,7 @@ module.exports = async function (req, res) {
     // API 보호: 허용한 사이트·요청 크기·하루 한도 확인. 막히면 관리자 화면에 '차단'으로 남긴다
     const block = await guard.check(req, body);
     if (block) {
-      if (block.reason !== 'origin' && body.task !== 'config') {
+      if (block.reason !== 'origin' && body.task !== 'config' && body.task !== 'warm') {
         await usage.save([{ provider: 'guard', model: block.reason, ok: false, error: block.message }], { task: body.task, childId: body.cid, ip });
       }
       res.status(block.status).json({ error: block.message });
