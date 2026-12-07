@@ -15,6 +15,8 @@ body{margin:0;background:#FFFFFF}
 button{font-family:inherit;cursor:pointer}
 .scroll::-webkit-scrollbar{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+.segbtn{transition:transform .12s;-webkit-tap-highlight-color:transparent}
+.segbtn:active{transform:scale(.96)}
 .topbar{position:sticky;top:0;z-index:4;background:#FFFFFF;margin:0 -20px;padding-left:20px;padding-right:20px;padding-bottom:8px;box-shadow:0 1px 0 rgba(0,0,0,0)}
 .topbar.stuck{box-shadow:0 1px 0 #E6E8EF}
 @keyframes doranTalk{0%,100%{transform:scaleY(.35)}25%{transform:scaleY(1)}50%{transform:scaleY(.55)}75%{transform:scaleY(.9)}}
@@ -63,10 +65,12 @@ button{font-family:inherit;cursor:pointer}
 <span style="font-size: 17px; color: #6B7080">안녕, {{ childName }}!</span>
 <b style="font-size: 26px; line-height: 1.3; letter-spacing: -0.5px">오늘은 어떤 이야기를<br>읽었어?</b>
 </div>
-<div role="tablist" aria-label="과목 고르기" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: #F2F3F7">
-<button role="tab" aria-selected="{{ subjEnAria }}" onClick="{{ pickEn }}" style="{{ subjEnStyle }}">영어 북토킹</button>
-<button role="tab" aria-selected="{{ subjKoAria }}" onClick="{{ pickKo }}" style="{{ subjKoStyle }}">우리말 논술 토론</button>
+<div role="tablist" aria-label="과목 고르기" style="position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: #F2F3F7">
+<span id="segPill" aria-hidden="true" style="{{ segPillStyle }}"></span>
+<button class="segbtn" role="tab" aria-selected="{{ subjEnAria }}" onClick="{{ pickEn }}" style="{{ subjEnStyle }}">영어 북토킹</button>
+<button class="segbtn" role="tab" aria-selected="{{ subjKoAria }}" onClick="{{ pickKo }}" style="{{ subjKoStyle }}">우리말 논술 토론</button>
 </div>
+<div id="subjPane" style="display: flex; flex-direction: column; gap: 20px">
 <sc-if value="{{ isKoSubj }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ goKoBook }}" style="border: 0; background: linear-gradient(160deg, #37C2A0 0%, #14886C 100%); color: #FFFFFF; border-radius: 28px; padding: 22px 0 22px 22px; display: flex; align-items: stretch; gap: 0; text-align: left; position: relative; overflow: hidden; height: 200px; flex: none">
 <span style="position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12)"></span>
@@ -168,6 +172,7 @@ button{font-family:inherit;cursor:pointer}
 </button>
 
 </sc-if>
+</div>
 
 <button onClick="{{ goHistory }}" style="border: 0; background: #F2F3F7; color: #171C35; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 14px; text-align: left">
 <span style="width: 44px; height: 44px; flex: none; border-radius: 14px; background: #171C35; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
@@ -477,7 +482,7 @@ button{font-family:inherit;cursor:pointer}
 <button aria-label="그만하기" onClick="{{ goHome }}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F2F3F7; color: #171C35; display: flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
 <div style="flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0">
 <span style="font-size: 15px; color: #6B7080; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ talkHead }}</span>
-<div style="height: 6px; border-radius: 3px; background: #E6E8EF; overflow: hidden"><div style="{{ progressStyle }}"></div></div>
+<div style="height: 6px; border-radius: 3px; background: #E6E8EF; overflow: hidden"><div id="talkProg" style="{{ progressStyle }}"></div></div>
 </div>
 <button aria-label="{{ avatarAria }}" onClick="{{ cycleAvatar }}" style="flex: none; min-height: 40px; padding: 0 10px; border: 1px solid #E6E8EF; border-radius: 999px; background: #FFFFFF; color: #2F3445; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ avatarBtn }}</button>
 <sc-if value="{{ isFreeTalk }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goFree }}" style="flex: none; min-height: 40px; padding: 0 10px; border: 1px solid #F7C6D8; border-radius: 999px; background: #FFEEF4; color: #C23C70; font-size: 13px; font-weight: 700; white-space: nowrap">주제 바꾸기</button></sc-if>
@@ -720,7 +725,7 @@ button{font-family:inherit;cursor:pointer}
 </sc-if>
 <div style="background: #3B6BEB; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">내가 말한 비율</b><b style="font-size: 26px">{{ rp.ratio }}%</b></div>
-<div style="height: 10px; border-radius: 5px; background: rgba(255,255,255,0.25); overflow: hidden"><div style="{{ rp.ratioStyle }}"></div></div>
+<div style="height: 10px; border-radius: 5px; background: rgba(255,255,255,0.25); overflow: hidden"><div data-grow="x" style="{{ rp.ratioStyle }}"></div></div>
 <span style="font-size: 14px; color: #D6E4FF">대화에 나온 단어 중 아이가 말한 단어의 비율이에요 · 대화 {{ rp.minutes }}분</span>
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
@@ -761,7 +766,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-for list="{{ rp.topWords }}" as="t" hint-placeholder-count="6">
 <div style="display: flex; align-items: center; gap: 10px">
 <span style="width: 84px; font-size: 16px; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden; text-overflow: ellipsis">{{ t.w }}</span>
-<div style="flex: 1; height: 10px; border-radius: 5px; background: #EEF0F5; overflow: hidden"><div style="{{ t.style }}"></div></div>
+<div style="flex: 1; height: 10px; border-radius: 5px; background: #EEF0F5; overflow: hidden"><div data-grow="x" style="{{ t.style }}"></div></div>
 <span style="width: 30px; text-align: right; font-size: 15px; color: #6B7080">{{ t.n }}회</span>
 </div>
 </sc-for>
@@ -842,7 +847,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-for list="{{ bars }}" as="d" hint-placeholder-count="7">
 <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px">
 <span style="font-size: 13px; color: #6B7080">{{ d.v }}</span>
-<div style="{{ d.style }}"></div>
+<div data-grow="y" style="{{ d.style }}"></div>
 <span style="font-size: 13px; color: #6B7080">{{ d.label }}</span>
 </div>
 </sc-for>
@@ -868,7 +873,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-for list="{{ skills }}" as="s" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <div style="display: flex; justify-content: space-between; font-size: 15px"><span>{{ s.name }}</span><span style="color: #6B7080">{{ s.v }}%</span></div>
-<div style="height: 8px; border-radius: 4px; background: #EEF0F5; overflow: hidden"><div style="{{ s.style }}"></div></div>
+<div style="height: 8px; border-radius: 4px; background: #EEF0F5; overflow: hidden"><div data-grow="x" style="{{ s.style }}"></div></div>
 </div>
 </sc-for>
 </div>
@@ -935,7 +940,7 @@ button{font-family:inherit;cursor:pointer}
 <span style="{{ m.badge }}">{{ m.n }}</span>
 <span style="flex: 1; display: flex; flex-direction: column; gap: 6px">
 <span style="display: flex; justify-content: space-between"><b style="font-size: 17px">{{ m.name }}</b><span style="font-size: 14px; color: #6B7080">{{ m.state }}</span></span>
-<span style="height: 8px; border-radius: 4px; background: #EEF0F5; overflow: hidden; display: block"><span style="{{ m.bar }}"></span></span>
+<span style="height: 8px; border-radius: 4px; background: #EEF0F5; overflow: hidden; display: block"><span data-grow="x" style="{{ m.bar }}"></span></span>
 </span>
 </div>
 </sc-for>
@@ -1726,7 +1731,44 @@ class Component extends DCLogic {
     if (!done) window.BookTalk.voice.say(q.list[next].word);
   }
 
+  /* 움직임 효과: 화면을 매번 통째로 다시 그리므로, '무엇이 바뀌었을 때만' 여기서 한 번씩 움직여 준다 */
+  animate() {
+    var st = this.state, A = this._anim || (this._anim = {});
+    var calm = false; try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    var can = !calm && typeof Element !== 'undefined' && Element.prototype.animate;
+    var ease = 'cubic-bezier(.22,.9,.3,1)';
+    // 1) 영어/논술 고르기: 알약이 옆으로 미끄러지고, 아래 내용이 살짝 올라오며 나타난다
+    var pill = document.getElementById('segPill');
+    if (can && pill && A.subject && A.subject !== st.subject && st.screen === 'home') {
+      var dir = st.subject === 'ko' ? -1 : 1;
+      pill.animate([{ transform: 'translateX(calc(' + dir * 100 + '% + ' + dir * 6 + 'px))' }, { transform: 'translateX(0)' }], { duration: 320, easing: ease });
+      var pane = document.getElementById('subjPane');
+      if (pane) Array.prototype.forEach.call(pane.children, function (el, i) {
+        el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 40 + i * 55, easing: ease, fill: 'backwards' });
+      });
+    }
+    A.subject = st.subject;
+    // 2) 차트·막대: 화면이나 탭·기간이 바뀌었을 때 0에서부터 자라난다
+    var viewKey = [st.screen, st.period, st.rtab, st.current && st.current.id, st.reportBusy, st.sub].join('|');
+    if (can && viewKey !== A.viewKey) {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-grow]'), function (el, i) {
+        var y = el.getAttribute('data-grow') === 'y';
+        el.style.transformOrigin = y ? '50% 100%' : '0 50%';
+        el.animate([{ transform: y ? 'scaleY(0)' : 'scaleX(0)' }, { transform: 'none' }], { duration: 700, delay: Math.min(i, 12) * 45, easing: ease, fill: 'backwards' });
+      });
+    }
+    A.viewKey = viewKey;
+    // 3) 대화 진행 막대: 지난 위치에서 새 위치까지 부드럽게 늘어난다
+    var prog = document.getElementById('talkProg');
+    if (prog) {
+      var w = prog.style.width || '0%';
+      if (can && A.prog != null && A.prog !== w && st.screen === 'talk') prog.animate([{ width: A.prog }, { width: w }], { duration: 600, easing: ease });
+      A.prog = w;
+    } else A.prog = null;
+  }
+
   afterRender() {
+    try { this.animate(); } catch (e) {}
     if (!this._dueHooked) { this._dueHooked = true; var me = this; setTimeout(function () { me.checkPeriods(); }, 1500); }
     var c = document.getElementById('chat');
     var chatKey = this.state.messages.length + '|' + this.state.thinking + '|' + this.state.listening + '|' + !!this.state.err;
@@ -1880,7 +1922,7 @@ class Component extends DCLogic {
     // 오늘의 논제 (찬반 토론): 날짜로 하루 하나씩
     var KO_ISSUES = ['숙제는 없어져야 한다', '초등학생도 스마트폰이 필요하다', '교실에서 자리는 내가 정해야 한다', '반려동물은 누구나 키워도 된다', '급식은 남기지 않고 다 먹어야 한다', '친구의 잘못은 선생님께 알려야 한다', '학교에 교복이 있으면 좋다', '게임은 공부에 도움이 된다', '용돈은 집안일을 해야 받을 수 있다', '동물원은 있어야 한다', '거짓말은 어떤 때에도 하면 안 된다', '방학은 지금보다 길어야 한다', '로봇 선생님이 있으면 좋다', '일기는 매일 써야 한다', '쉬는 시간은 더 길어야 한다', '책은 종이책으로 읽는 것이 좋다', '어린이도 유튜브 채널을 만들어도 된다', '시험은 없어져야 한다', '놀이터에서는 큰 아이가 양보해야 한다', '선의의 거짓말은 해도 된다'];
     var koIssue = KO_ISSUES[Math.floor(Date.now() / 86400000 + 0.375) % KO_ISSUES.length];
-    var tabStyle = function (on, c) { return 'border:0;min-height:44px;border-radius:14px;font-size:16px;font-weight:800;font-family:inherit;' + (on ? 'background:#FFFFFF;color:' + c + ';box-shadow:0 1px 4px rgba(20,30,60,.12)' : 'background:transparent;color:#6B7080'); };
+    var tabStyle = function (on, c) { return 'position:relative;z-index:1;border:0;min-height:44px;border-radius:14px;font-size:16px;font-weight:800;font-family:inherit;background:transparent;color:' + (on ? c : '#6B7080'); };
     var TP = window.BookTalk.topics;
     var todayT = TP.today(new Date());
     var lastTutor = s.messages.filter(function (m) { return m.role === 'tutor'; }).slice(-1)[0];
@@ -2017,6 +2059,7 @@ class Component extends DCLogic {
       })(),
       isKoSubj: s.subject === 'ko', isEnSubj: s.subject !== 'ko', subjEnAria: s.subject !== 'ko' ? 'true' : 'false', subjKoAria: s.subject === 'ko' ? 'true' : 'false',
       subjEnStyle: tabStyle(s.subject !== 'ko', '#3B6BEB'), subjKoStyle: tabStyle(s.subject === 'ko', '#14886C'),
+      segPillStyle: 'position:absolute;top:5px;bottom:5px;width:calc(50% - 8px);left:' + (s.subject === 'ko' ? 'calc(50% + 3px)' : '5px') + ';border-radius:14px;background:#FFFFFF;box-shadow:0 1px 4px rgba(20,30,60,.12)',
       pickEn: function () { self.setSubject('en'); }, pickKo: function () { self.setSubject('ko'); },
       goKoBook: function () { self.openKoBook(); }, koIssue: koIssue, goKoIssue: function () { self.koFromIssue(koIssue); },
       goKoTitle: function (e) { e.preventDefault(); var b = document.getElementById('koTitleBox'); self.koFromTitle(b ? b.value : ''); },
