@@ -46,6 +46,11 @@ const SCHEMA = {
   chat: obj({ reply: S.str, starter: S.str, ko: S.str, onTopic: S.bool, advance: S.bool, korean: S.bool,
     usedGoals: { type: 'array', items: { type: 'integer' } } }),
   fix: obj({ fix: S.str, why: S.str }),
+  // 우리말 논술 북토론
+  analyzeKo: obj({ ok: S.bool, reason: S.str, title: S.str, topic: S.str, difficulty: S.str, excerpt: S.str, passage: S.str, words: WORDS, issue: S.str }),
+  planKo: obj({ title: S.str, topic: S.str, issue: S.str, goals: WORDS, words: WORDS,
+    questions: { type: 'array', items: obj({ stage: S.str, teach: S.str, q: S.str, hint: S.str }) } }),
+  tipKo: obj({ tip: S.str }),
   word: obj({ ok: S.bool, word: S.str, ipa: S.str, pos: S.str, ko: S.str, example: S.str, exampleKo: S.str }),
   gloss: obj({ ko: S.str }),
   period: obj({ summary: S.str, strengths: { type: 'array', items: S.str }, improve: { type: 'array', items: S.str }, nextPlan: S.str, parentTip: S.str }),
@@ -270,6 +275,153 @@ function tidyReply(text, fallbackQ, max) {
   return t;
 }
 
+/* ===================== 우리말 논술 북토론 (subject: 'ko') =====================
+ * 영어 북토킹과 같은 틀(책 읽기 → 계획표 질문 6개 → 대화 → 리포트)을 쓰되, 도란이가 우리말(존댓말)로
+ * 이유와 근거를 묻는다. 도란이는 아이 대신 생각하거나 답을 말해 주지 않는다.
+ * mode: 'think'(생각 넓히기) | 'debate'(찬반 토론: 도란이가 아이 반대편에서 반론)
+ */
+const KO_BANDS = {
+  low: '초등 1~2학년: 아주 쉬운 낱말, 짧은 질문. 내 생각을 한 문장으로 말하고 이유를 하나 대는 것이 목표',
+  mid: '초등 3~4학년: 이유와 책 속 근거를 연결하고, 나와 비교해 말하는 것이 목표',
+  high: '초등 5~6학년: 반대 의견을 듣고 다시 반박하고, 우리 생활·사회와 연결해 말하는 것이 목표'
+};
+function koBand(grade) {
+  const g = String(grade || '');
+  if (/중|고/.test(g)) return 'high';
+  const n = Number(g.replace(/[^0-9]/g, ''));
+  return n >= 1 && n <= 2 ? 'low' : n >= 5 ? 'high' : 'mid';
+}
+const KO_SAFE = '논제와 질문은 초등학생의 생활·학교·친구·가족·책 속 선택에 관한 것으로만. 정치·종교·성·폭력·혐오와 관련된 것은 다루지 말고, 그런 내용이면 비슷하고 안전한 것으로 바꿔.';
+
+// 1-ko) 한글 책 사진 → 제목, 주제, 본문, 어려운 낱말, 토론할 만한 논제
+async function analyzeKo(body) {
+  const { image, mediaType } = body;
+  if (!image) throw new Error('이미지가 없어요');
+  const prompt =
+    `아이: ${KO_BANDS[koBand(body.grade)]}\n` +
+    '사진 속 우리말 책·신문·교과서 쪽을 읽고 다음 형식의 JSON으로 답해:\n' +
+    '{"ok":true,"title":"글 제목(없으면 내용으로 짧게 지은 제목)","topic":"무슨 이야기인지 한 문장",' +
+    '"difficulty":"쉬움|딱 맞아요|어려움","excerpt":"본문 앞부분 2~3문장(원문 그대로)","passage":"읽을 수 있는 본문 전체(원문 그대로, 최대 1500자)",' +
+    '"words":[{"en":"아이에게 어려울 낱말","ko":"쉬운 뜻풀이"}] (최대 5개),' +
+    '"issue":"이 글로 찬성·반대를 나눠 토론할 만한 논제 한 문장(예: \\"흥부는 놀부를 용서해야 한다\\"). ' + KO_SAFE + '"}\n' +
+    '본문에 없는 내용을 지어내지 마. 한글 글이 아니거나 글자를 읽을 수 없으면 {"ok":false,"reason":"이유"} 만 출력해.';
+  const text = await callClaude({
+    system: '너는 초등학생 독서 토론 선생님을 돕는 분석기야. 반드시 JSON 하나만 출력해.',
+    maxTokens: 6000, model: OPTS.ocrModel, json: SCHEMA.analyzeKo,
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType || 'image/jpeg', data: image } },
+      { type: 'text', text: prompt }] }]
+  });
+  return parseJson(text);
+}
+
+// 2-ko) 토론 계획표: 질문 6개와 써 볼 표현 3개
+//    source: 'book'(찍은 책) | 'title'(책 제목만: 줄거리를 지어내지 않는다) | 'issue'(오늘의 논제)
+async function planKo(body) {
+  const mode = body.mode === 'debate' ? 'debate' : 'think';
+  const band = koBand(body.grade);
+  const title = String(body.title || '').slice(0, 120);
+  const passage = String(body.passage || '').slice(0, 3000);
+  const issue = String(body.issue || '').slice(0, 120);
+  const source = body.source || 'book';
+  let material;
+  if (source === 'issue') material = `오늘의 논제: "${issue || title}". 책 없이 아이의 경험과 생각으로 토론한다.`;
+  else if (source === 'title') material = `아이가 읽은 책 제목: "${title}". 본문이 없으니 줄거리를 지어내지 말고, 아이가 읽은 내용을 스스로 말하게 묻는다.`;
+  else material = `책 제목: ${title}\n책 본문:\n${passage}`;
+  const flow = mode === 'debate'
+    ? '찬반 토론 (정확히 6개, 이 순서로): ' +
+      '1) 논제 소개와 입장 고르기 - 논제를 쉬운 말로 알려 주고 찬성인지 반대인지 묻기, 2) 첫 번째 이유 - 왜 그렇게 생각하는지, ' +
+      '3) 근거 찾기 - ' + (source === 'book' ? '책 어느 부분에서 그렇게 생각했는지' : '겪은 일이나 아는 사실로 뒷받침하기') + ', ' +
+      '4) 반론에 답하기 - 반대편에서 할 만한 말을 하나 들려주고 어떻게 답할지 묻기(q에는 "반대로 생각하는 친구는 이렇게 말할 수도 있어요" 같은 틀만 쓰고, 실제 반론은 대화 때 아이 입장에 맞춰 정한다), ' +
+      '5) 반대편 이해하기 - 반대편 생각 중 고개가 끄덕여지는 점, 6) 최종 정리 - 내 주장을 이유와 함께 한두 문장으로.'
+    : '생각 넓히기 (정확히 6개, 이 순서로): ' +
+      '1) 내용 확인 - 누가 나오고 무슨 일이 있었는지, 2) 기억에 남는 장면과 이유, 3) 인물의 마음과 행동 이해하기 - 왜 그랬을지, ' +
+      '4) 나라면 어떻게 했을지, 5) 다른 관점 - 다른 인물이나 반대 입장에서 보기, 6) 정리 - 오늘 내 생각을 한 문장으로.';
+  const prompt =
+    `아이: ${KO_BANDS[band]}\n${material}\n` + (issue && source !== 'issue' ? `토론 논제(찬반 토론일 때 사용): "${issue}"\n` : '') +
+    `\n12분짜리 우리말 독서 토론 계획을 만들어. ${flow}\n` +
+    '형식: {"title":"책 제목 또는 토론 제목","topic":"무엇을 이야기하는지 한 문장","issue":"찬반 토론이면 논제 한 문장, 아니면 빈 문자열",' +
+    '"goals":[{"en":"오늘 써 볼 말하기 표현 틀(예: 저는 ~라고 생각해요. 왜냐하면 ~)","ko":"언제 쓰는지 짧게"}] (정확히 3개, 학년에 맞게: 주장·이유·근거/반박 표현),' +
+    '"words":[{"en":"토론에 쓸 낱말","ko":"쉬운 뜻"}] (최대 5개),' +
+    '"questions":[{"stage":"단계 이름(위 순서의 이름)","teach":"질문 전에 본문 내용을 짚어 주는 한 문장(필요 없으면 빈 문자열)","q":"아이에게 할 질문 한 문장","hint":"아이가 막힐 때 쓸 대답 첫마디(예: 저는 ~가 기억에 남아요. 왜냐하면)"}]}\n' +
+    '규칙: 모든 말은 다정한 선생님의 존댓말(해요체)로, 아이 학년에 맞는 쉬운 낱말로. 질문은 예·아니오로 끝나지 않는 열린 질문 하나씩(입장 고르기만 예외). ' +
+    '질문에 답이나 예시 의견을 넣지 마(아이가 스스로 생각해야 한다). 본문에 없는 내용을 지어내지 마. ' + KO_SAFE;
+  const out = parseJson(await callClaude({ system: '너는 초등 독서 토론·논술 수업 설계자야. 반드시 JSON 하나만 출력해.',
+    messages: [{ role: 'user', content: prompt }], maxTokens: 6000, model: OPTS.chatModel, json: SCHEMA.planKo }));
+  out.questions = (out.questions || []).filter((q) => q && q.q).slice(0, 6).map((q) => Object.assign({ teachKo: '' }, q));
+  if (!out.questions.length) throw new Error('토론 계획을 만들지 못했어요');
+  out.goals = (out.goals || []).slice(0, 3);
+  out.words = (out.words || []).slice(0, 5);
+  out.source = source; out.subject = 'ko'; out.mode = mode; out.band = band;
+  if (mode !== 'debate') out.issue = '';
+  return out;
+}
+
+// 3-ko) 대화용 지시문: 영어 대화(chat)와 같은 출력 형식을 쓴다
+function koChatSystem(c) {
+  const { p, body, step, qs, cur, next, isLast, goals, kidSoFar, kidWords, shortAnswer, digLeft, mustMove } = c;
+  const debate = p.mode === 'debate';
+  return '너는 초등학생과 책을 읽고 우리말로 토론하는 다정한 선생님 "도란이"야. 정해진 토론 계획을 절대 벗어나지 마.\n' +
+    `아이: ${KO_BANDS[p.band] || KO_BANDS[koBand(body.grade)]}. 오늘 토론: ${p.title} (${p.topic || ''}).\n` +
+    (debate ? `찬반 논제: "${p.issue}". 너는 아이가 고른 입장의 반대편을 맡아. 아이가 아직 입장을 말하지 않았으면 먼저 고르게 해.\n` : '') +
+    ((p.passage || body.passage) ? `책 본문(이 내용만 근거로 삼아, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : '책 본문은 없어. 줄거리를 아는 척하지 말고 아이에게 물어.\n') +
+    `지금 질문(${step + 1}/${qs.length}, ${cur.stage}): "${cur.q}"\n` +
+    (isLast ? '이게 마지막 질문이야.\n' : `다음 단계: ${next.teach ? '설명 "' + next.teach + '" → ' : ''}질문 "${next.q}"\n`) +
+    `오늘 써 볼 표현: ${goals}\n아이가 지금까지 한 말: ${kidSoFar || '(없음)'}\n` +
+    '규칙:\n' +
+    '1) 목표는 아이가 스스로 생각해서 이유와 근거를 들어 말하게 하는 것. 너는 아이보다 적게 말해. 항상 [듣기→공감→질문] 순서, 전체 2~3문장, 짧고 쉬운 존댓말(해요체).\n' +
+    '   ① 듣기: 아이 말의 핵심을 한 문장으로 되받아 정리해 ("~라고 생각했군요."). 아이가 쓴 낱말을 꼭 넣어.\n' +
+    '   ② 공감: 그 생각을 인정하는 한마디. 매번 다른 말로. ①과 합쳐도 돼.\n' +
+    '   ③ 질문: 열린 질문 하나. 이유가 없으면 이유("왜 그렇게 생각해요?"), 이유가 있으면 근거("책 어느 부분에서 그렇게 느꼈어요?"), 근거까지 있으면 다른 관점을 물어. 한꺼번에 두 가지를 묻지 마.\n' +
+    '   ★ 절대 아이 대신 생각해 주지 마: 네 의견, 정답, 예시 답, 줄거리 요약을 먼저 말하지 마. 아이가 막히면 질문을 더 쉽게 바꾸거나 둘 중 고르게 하고, starter에 대답 첫마디만 줘.\n' +
+    `2) 아이의 마지막 말은 ${kidWords}어절. ` + (digLeft > 0
+      ? (shortAnswer
+        ? '짧게 답했어. 넘어가지 말고 같은 이야기에서 더 말하게 해: "왜요?", "조금 더 자세히 말해 줄래요?"처럼 묻고 starter에 대답 첫마디를 넣어. advance=false.\n'
+        : '잘 답했어. 아이 말에서 이유나 근거가 빠진 한 가지를 한 번 더 물어. advance=false. 이유와 근거가 다 있으면 3)으로.\n')
+      : '이 이야기는 충분히 나눴어. 이번에는 3)대로 다음으로 넘어가.\n') +
+    '3) 다음으로 넘어갈 때: ①②로 받아 준 뒤 ' + (isLast ? '아이가 오늘 말한 생각을 한 문장으로 정리해 주고(네 의견을 더하지 말고) 마무리 인사를 해 (질문 없이). ' : (next.teach ? '"다음 단계"의 설명을 짧게 말하고 그 질문을 물어. ' : '바로 "다음 단계" 질문을 물어. ')) + 'advance=true.\n' +
+    '4) 아이 말이 책 내용과 다르면 틀렸다고 하지 말고 본문의 해당 부분을 짚어 주며 다시 물어. advance=false.\n' +
+    '5) 아이가 토론과 상관없는 말을 하면 한 문장으로 받아 주고 지금 질문으로 이어 붙여. onTopic=false. ' +
+    (mustMove ? '이미 한 번 벗어났으니 이번엔 받아 주고 바로 ' + (isLast ? '마무리해' : '"다음 질문"으로 넘어가') + '. advance=true.\n' : '\n') +
+    '6) 아이가 "모르겠어요", "무슨 말이에요?"라고 하면 질문을 더 쉬운 말로 바꾸거나 둘 중 고르는 질문으로 바꿔 다시 물어. onTopic=true, advance=false.\n' +
+    (debate
+      ? '6-1) 찬반 토론: "반론에 답하기" 단계에서만 반대편 입장의 반론을 하나 들려줘("반대로 생각하는 친구는 ~라고 말할 수도 있어요. 어떻게 답하고 싶어요?"). 반론은 한 번에 하나, 짧게. 이기려 하지 마. 아이가 잘 반박하면 "좋은 반박이에요"라고 인정해. 다른 단계에서는 반론하지 말고 아이 생각을 끌어내.\n'
+      : '') +
+    '7) ' + KO_SAFE + ' 아이가 그런 이야기를 꺼내면 부드럽게 토론 주제로 돌아와.\n' +
+    '8) starter: 아이가 대답을 시작하기 쉬운 첫마디 틀(예: "저는 ~라고 생각해요. 왜냐하면 ..."). 아이의 마지막 말이 짧았거나 막혔으면 꼭 넣고, 아니면 빈 문자열. 내용(답)은 넣지 마.\n' +
+    '반드시 JSON 하나만 출력: {"reply":"도란이의 우리말 답","starter":"","ko":"","onTopic":true,"advance":false,"korean":false,"usedGoals":[아이 마지막 말에서 쓴 "오늘 써 볼 표현" 번호들]} (ko는 항상 빈 문자열, korean은 항상 false)';
+}
+
+// 아이 말 → 한 줄 도움말 (고쳐 쓴 문장을 주지 않는다: 잘한 점 하나 + 더하면 좋은 점 하나)
+async function tipKo(kidText, question, grade) {
+  const said = String(kidText || '').trim().slice(0, 400);
+  if (!said) return { fix: '', why: '' };
+  const prompt =
+    `아이: ${KO_BANDS[koBand(grade)]}\n선생님 질문: "${question}"\n아이가 한 말: "${said}"\n` +
+    'tip: 아이 말에서 잘한 점 하나를 짚고, 다음에 더하면 좋을 것 하나(이유, 책 속 근거, 예, 더 정확한 낱말 중에서)를 알려 주는 존댓말 1~2문장. ' +
+    '아이 문장을 대신 고쳐 써 주지 마. 이미 이유와 근거가 다 있으면 칭찬만 해.\nJSON 하나만 출력: {"tip":""}';
+  const r = parseJson(await callClaude({ system: '너는 초등학생의 말하기를 다정하게 도와주는 논술 선생님이야. 반드시 JSON 하나만 출력해.',
+    messages: [{ role: 'user', content: prompt }], maxTokens: 1500, model: OPTS.chatModel, json: SCHEMA.tipKo, fast: true }));
+  return { fix: '', why: String(r.tip || '').slice(0, 200) };
+}
+
+// 4-ko) 토론 리포트 (학부모용). 영어 리포트와 같은 칸을 쓴다.
+async function reportKo(body) {
+  const { title, history } = body;
+  const transcript = (history || []).map((m) => (m.role === 'kid' ? '아이: ' : '선생님: ') + m.text).join('\n');
+  const prompt =
+    `책·주제: ${title}\n아이: ${KO_BANDS[koBand(body.grade)]}\n토론 형태: ${body.mode === 'debate' ? '찬반 토론 (논제: ' + String(body.issue || '') + ')' : '생각 넓히기'}\n대화:\n${transcript}\n\n` +
+    '형식: {"praise":"잘한 점 1~2문장(아이가 실제로 한 말을 근거로: 주장을 분명히 했는지, 이유·근거를 들었는지)",' +
+    '"fixes":[{"from":"아이가 한 말","to":"같은 생각을 이유나 근거가 더 잘 드러나게 다듬은 문장","why":"무엇을 더했는지 짧게"}] (최대 3개, 없으면 빈 배열. 아이가 하지 않은 생각을 지어 넣지 마),' +
+    '"expressions":["아이가 잘 쓴 표현이나 낱말"] (최대 5개),' +
+    '"overused":{"word":"아이가 자주 되풀이한 말(없으면 빈 문자열)","alternatives":["대신 쓸 수 있는 말 3개"]},' +
+    '"comprehension":"책 내용 이해와 논리(주장·이유·근거) 정도 한 문장",' +
+    '"nextTip":"다음 토론을 위한 팁 한 문장"}\n모두 존댓말로.';
+  const text = await callClaude({ system: '너는 초등 독서 토론 결과를 학부모에게 알려 주는 리포트 작성기야. 반드시 JSON 하나만 출력해.',
+    messages: [{ role: 'user', content: prompt }], maxTokens: 6000, model: OPTS.chatModel, json: SCHEMA.report });
+  return parseJson(text);
+}
+
 // 3) 대화: 계획표의 '현재 질문'에만 집중해서 답한다
 //    서버가 step(몇 번째 질문)과 off(연속으로 벗어난 횟수)를 관리하고 결과를 돌려준다.
 async function chat(body) {
@@ -288,12 +440,13 @@ async function chat(body) {
   // 말 끌어내기: 한 질문 안에서 '더 물어보기'를 몇 번 했는지(deep). 짧게 답하면 2번, 길게 답하면 1번까지 더 묻는다.
   const deep = Math.max(0, Number(body.deep) || 0);
   const kidLast = String(((body.history || []).filter((m) => m.role === 'kid').pop() || {}).text || '');
-  const kidWords = (kidLast.match(/[A-Za-z][A-Za-z']*/g) || []).length;
+  const isKo = body.subject === 'ko' || p.subject === 'ko';   // 우리말 논술 북토론
+  const kidWords = isKo ? kidLast.trim().split(/\s+/).filter(Boolean).length : (kidLast.match(/[A-Za-z][A-Za-z']*/g) || []).length;
   const shortAnswer = kidWords <= 3;
   const kidTurnsAll = (body.history || []).filter((m) => m.role === 'kid').length;
   const digLeft = kidTurnsAll >= 16 ? 0 : Math.max(0, (shortAnswer ? 2 : 1) - deep);
 
-  const system =
+  const system = isKo ? koChatSystem({ p, body, step, qs, cur, next, isLast, goals, kidSoFar, kidWords, shortAnswer, digLeft, mustMove }) :
     '너는 초등학생과 영어로 이야기하는 다정한 AI 튜터 "Doran(도란이)"이야. 정해진 수업 계획을 절대 벗어나지 마. ' +
     `아이 레벨: ${levelText(p.level || body.level)}. 오늘 주제: ${p.title} (${p.topic || ''}).\n` +
     ((p.passage || body.passage) ? `책 본문(이 내용으로 가르쳐, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : '') +
@@ -336,7 +489,7 @@ async function chat(body) {
   // 고친 문장은 아이 말만 보면 되므로 도란이 답과 동시에 만든다 (기다리는 시간에 더해지지 않게)
   const t0 = Date.now();
   const extras = body.extras !== false;   // 새 앱은 고친 문장·번역을 따로(task 'fix'/'gloss') 받아서 답을 기다리게 하지 않는다
-  const fixP = extras ? fixSentence(kidLast, cur.q, p.level || body.level).catch(() => ({ fix: '', why: '' })) : Promise.resolve({ fix: '', why: '' });
+  const fixP = extras ? (isKo ? tipKo(kidLast, cur.q, body.grade) : fixSentence(kidLast, cur.q, p.level || body.level)).catch(() => ({ fix: '', why: '' })) : Promise.resolve({ fix: '', why: '' });
 
   // 답이 만들어지는 동안 첫 문장이 끝나면 바로 그 문장의 목소리를 만들기 시작한다
   const wantVoice = !!(body.voice && OPTS.openaiKey);
@@ -370,7 +523,7 @@ async function chat(body) {
   const newStep = advance && !isLast ? step + 1 : step;
   if (advance && !isLast && !/\?/.test(reply)) reply += ' ' + next.q;   // 넘어가는데 질문이 빠졌으면 붙인다
   const used = (Array.isArray(r.usedGoals) ? r.usedGoals : []).map(Number).filter((n) => n >= 0 && n < (p.goals || []).length);
-  const ko = String(r.ko || '').slice(0, 400);
+  const ko = isKo ? '' : String(r.ko || '').slice(0, 400);
 
   // 답이 정해지면, 도란이가 처음 말할 부분의 목소리와 한국어 번역을 동시에 만든다.
   // 목소리를 같은 응답에 담아 보내면 앱이 서버를 한 번 더 부르지 않고 바로 말할 수 있다.
@@ -384,14 +537,14 @@ async function chat(body) {
       ? early.p.then((a) => (a ? { text: early.text, audio: a.audio, mime: a.mime } : null))
       : tts({ text: first, voice: body.voice }).then((a) => ({ text: first, audio: a.audio, mime: a.mime })).catch(() => null);
   }
-  const glossP = ko || !extras ? Promise.resolve('') : glossKo(reply).catch(() => '');
+  const glossP = ko || !extras || isKo ? Promise.resolve('') : glossKo(reply).catch(() => '');
   const t1 = Date.now();
   const [fx, gloss, audio] = await Promise.all([fixP, glossP, audioP]);
 
   const out = {
     reply, ko, koGloss: ko ? '' : String(gloss || (advance && !isLast ? next.teachKo : '') || '').slice(0, 300),
     starter: done ? '' : String(r.starter || '').slice(0, 80), deep: newDeep,
-    fix: fx.fix || '', why: fx.fix ? String(fx.why || '').slice(0, 200) : '', korean: !!r.korean, onTopic, step: newStep, off: newOff, done, usedGoals: used,
+    fix: fx.fix || '', why: fx.fix || isKo ? String(fx.why || '').slice(0, 200) : '', korean: !isKo && !!r.korean, onTopic, step: newStep, off: newOff, done, usedGoals: used,
     stage: done ? '마무리' : qs[newStep].stage, hint: qs[newStep].hint || ''
   };
   if (audio) out.audio = audio;
@@ -562,7 +715,8 @@ async function transcribe(body) {
   form.append('file', new Blob([buf], { type: mime }), 'speech.' + ext);
   form.append('model', OPTS.sttModel || 'gpt-4o-mini-transcribe');
   const words = (body.words || []).slice(0, 20).join(', ');
-  form.append('prompt', 'A Korean elementary school child is practicing English. The child may speak English, Korean, or mix both' + (words ? '. English words that may appear: ' + words : '') + '. Write English words in English letters exactly as heard, even with a Korean accent — never write English words in Hangul. Use Hangul only for words that are actually Korean. Keep the child\'s English grammar mistakes as spoken.');
+  if (body.lang === 'ko') { form.append('language', 'ko'); form.append('prompt', '초등학생이 책을 읽고 우리말로 토론하고 있어요. 들리는 대로 한국어로 적어 주세요.' + (words ? ' 나올 수 있는 낱말: ' + words : '')); }
+  else form.append('prompt', 'A Korean elementary school child is practicing English. The child may speak English, Korean, or mix both' + (words ? '. English words that may appear: ' + words : '') + '. Write English words in English letters exactly as heard, even with a Korean accent — never write English words in Hangul. Use Hangul only for words that are actually Korean. Keep the child\'s English grammar mistakes as spoken.');
   const res = await fetch(STT_URL, { method: 'POST', headers: { authorization: 'Bearer ' + OPTS.openaiKey }, body: form });
   const data = await res.json().catch(() => ({}));
   const sttModel = OPTS.sttModel || 'gpt-4o-mini-transcribe';
@@ -599,13 +753,14 @@ async function handleTask(body, options) {
     return tts(body);
   }
   if (!OPTS.apiKey) throw new Error('서버에 ANTHROPIC_API_KEY가 설정되지 않았어요');
-  if (body.task === 'analyze') return analyze(body);
-  if (body.task === 'plan') return plan(body);
+  const ko = body.subject === 'ko';
+  if (body.task === 'analyze') return ko ? analyzeKo(body) : analyze(body);
+  if (body.task === 'plan') return ko ? planKo(body) : plan(body);
   if (body.task === 'chat') return chat(body);
   if (body.task === 'word') return word(body);
-  if (body.task === 'fix') return fixSentence(String(body.text || ''), String(body.q || ''), body.level).catch(() => ({ fix: '', why: '' }));
+  if (body.task === 'fix') return (ko ? tipKo(String(body.text || ''), String(body.q || ''), body.grade) : fixSentence(String(body.text || ''), String(body.q || ''), body.level)).catch(() => ({ fix: '', why: '' }));
   if (body.task === 'gloss') return { ko: await glossKo(String(body.text || '').slice(0, 600)) };
-  if (body.task === 'report') return report(body);
+  if (body.task === 'report') return ko ? reportKo(body) : report(body);
   if (body.task === 'period') return period(body);
   throw new Error('알 수 없는 요청이에요');
 }

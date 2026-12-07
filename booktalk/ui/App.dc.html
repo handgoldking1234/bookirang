@@ -63,6 +63,37 @@ button{font-family:inherit;cursor:pointer}
 <span style="font-size: 17px; color: #6B7080">안녕, {{ childName }}!</span>
 <b style="font-size: 26px; line-height: 1.3; letter-spacing: -0.5px">오늘은 어떤 이야기를<br>읽었어?</b>
 </div>
+<div role="tablist" aria-label="과목 고르기" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 18px; background: #F2F3F7">
+<button role="tab" aria-selected="{{ subjEnAria }}" onClick="{{ pickEn }}" style="{{ subjEnStyle }}">영어 북토킹</button>
+<button role="tab" aria-selected="{{ subjKoAria }}" onClick="{{ pickKo }}" style="{{ subjKoStyle }}">우리말 논술 토론</button>
+</div>
+<sc-if value="{{ isKoSubj }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ goKoBook }}" style="border: 0; background: linear-gradient(160deg, #37C2A0 0%, #14886C 100%); color: #FFFFFF; border-radius: 28px; padding: 22px 0 22px 22px; display: flex; align-items: stretch; gap: 0; text-align: left; position: relative; overflow: hidden; height: 200px; flex: none">
+<span style="position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12)"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 6px; justify-content: space-between; position: relative; z-index: 1">
+<span style="display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.22); font-size: 13px; font-weight: 800">우리말로 생각 키우기</span>
+<b style="font-size: 24px; letter-spacing: -0.5px">논술 북토론 시작</b>
+<span style="font-size: 15px; line-height: 1.45; color: #E5FBF4">읽은 책을 찍고 {{ tutorName }}와 토론해요</span>
+</span>
+<span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 9px 16px; border-radius: 999px; background: #171C35; color: #FFFFFF; font-size: 15px; font-weight: 800">책 사진 올리기</span>
+</span>
+<img src="{{ avatarBodySrc }}" alt="" style="width: 140px; height: 196px; flex: none; object-fit: contain; object-position: bottom; margin: 4px -4px -22px -10px; position: relative; z-index: 1">
+</button>
+<button onClick="{{ goKoIssue }}" style="border: 0; background: #FFF4E0; color: #171C35; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 6px; text-align: left">
+<span style="font-size: 14px; font-weight: 800; color: #B26A00">오늘의 논제 · 찬반 토론</span>
+<b style="font-size: 19px; line-height: 1.4">{{ koIssue }}</b>
+<span style="font-size: 14px; color: #6B7080">책 없이 바로 토론해요 · 매일 바뀌어요</span>
+</button>
+<form onSubmit="{{ goKoTitle }}" style="background: #EAF7F3; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<label for="koTitleBox" style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 800; color: #14886C">책 제목으로 시작</span><b style="font-size: 18px">읽은 책 제목을 적어 주세요</b></label>
+<div style="display: flex; gap: 8px">
+<input id="koTitleBox" type="text" autocomplete="off" placeholder="예: 마당을 나온 암탉" style="flex: 1; min-width: 0; min-height: 48px; border: 1px solid #BFE5DA; border-radius: 14px; padding: 0 14px; font-size: 17px; font-family: inherit; background: #FFFFFF">
+<button type="submit" style="flex: none; min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: #14886C; color: #FFF; font-size: 16px; font-weight: 800">시작</button>
+</div>
+</form>
+</sc-if>
+<sc-if value="{{ isEnSubj }}" hint-placeholder-val="{{ true }}">
 <button onClick="{{ goBookTalk }}" style="border: 0; background: linear-gradient(160deg, #6E96FF 0%, #3B6BEB 100%); color: #FFFFFF; border-radius: 28px; padding: 22px 0 22px 22px; display: flex; align-items: stretch; gap: 0; text-align: left; position: relative; overflow: hidden; height: 200px; flex: none">
 <span style="position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12)"></span>
 <span style="flex: 1; display: flex; flex-direction: column; gap: 6px; justify-content: space-between; position: relative; z-index: 1">
@@ -130,6 +161,8 @@ button{font-family:inherit;cursor:pointer}
 </span>
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
 </button>
+
+</sc-if>
 
 <button onClick="{{ goHistory }}" style="border: 0; background: #F2F3F7; color: #171C35; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 14px; text-align: left">
 <span style="width: 44px; height: 44px; flex: none; border-radius: 14px; background: #171C35; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
@@ -465,7 +498,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: center">
 <sc-for list="{{ goalChips }}" as="g" hint-placeholder-count="3"><span style="{{ g.style }}">{{ g.mark }} {{ g.en }}</span></sc-for>
 </div>
-<span style="align-self: center; font-size: 14px; color: #6B7080; background: #F2F3F7; padding: 6px 12px; border-radius: 999px">모르는 단어는 눌러 봐 · 한국어로 말해도 괜찮아!</span>
+<span style="align-self: center; font-size: 14px; color: #6B7080; background: #F2F3F7; padding: 6px 12px; border-radius: 999px">{{ talkTip }}</span>
 <sc-for list="{{ shown }}" as="m" hint-placeholder-count="2">
 <sc-if value="{{ m.isText }}" hint-placeholder-val="{{ true }}">
 <div style="{{ m.wrap }}">
@@ -508,15 +541,22 @@ button{font-family:inherit;cursor:pointer}
 <button onClick="{{ goConfirm }}" style="align-self: center; border: 0; background: none; min-height: 36px; padding: 0 12px; color: #6B7080; font-size: 15px; font-weight: 700">글이 틀렸으면 고치기</button>
 </div>
 </sc-if>
+<sc-if value="{{ m.isMode }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; width: 88%; display: flex; flex-direction: column; gap: 8px; font-family: 'Noto Sans KR', sans-serif">
+<div style="padding: 12px 14px; font-size: 17px; line-height: 1.5; border-radius: 18px 18px 18px 4px; background: #F2F3F7; color: #171C35">{{ m.text }}</div>
+<button onClick="{{ m.pickThink }}" style="border: 1px solid #BFE5DA; background: #FFFFFF; color: #171C35; border-radius: 16px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: inherit"><b style="font-size: 17px; color: #14886C">생각 넓히기</b><span style="font-size: 14px; color: #6B7080">책 내용과 내 생각을 차근차근 이야기해요</span></button>
+<button onClick="{{ m.pickDebate }}" style="border: 1px solid #F3D9A8; background: #FFFFFF; color: #171C35; border-radius: 16px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 2px; font-family: inherit"><b style="font-size: 17px; color: #B26A00">찬반 토론</b><span style="font-size: 14px; color: #6B7080">{{ m.issue }}</span></button>
+</div>
+</sc-if>
 <sc-if value="{{ m.isGoals }}" hint-placeholder-val="{{ false }}">
 <div style="align-self: flex-start; width: 88%; background: #3B6BEB; color: #FFFFFF; border-radius: 18px 18px 18px 4px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-family: 'Noto Sans KR', sans-serif">
-<span style="font-size: 14px; font-weight: 700; color: #D6E4FF">오늘의 이야기 · 질문 {{ m.qCount }}개</span>
+<span style="font-size: 14px; font-weight: 700; color: #D6E4FF">{{ m.goalsHead }} · 질문 {{ m.qCount }}개</span>
 <b style="font-size: 19px; font-family: 'Plus Jakarta Sans', sans-serif; color: #FFFFFF">{{ m.title }}</b>
 <span style="font-size: 15px; color: #D6E4FF">오늘 써 볼 표현 · 쓰면 위에 ✓가 켜져요</span>
 <sc-for list="{{ m.goals }}" as="g" hint-placeholder-count="3">
 <button onClick="{{ g.say }}" style="border: 0; background: rgba(255,255,255,0.12); color: #FFFFFF; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/></svg><span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px; font-family: 'Plus Jakarta Sans', sans-serif; color: #FFFFFF">{{ g.en }}</b><span style="font-size: 14px; color: #D6E4FF">{{ g.ko }}</span></span></button>
 </sc-for>
-<span style="font-size: 14px; color: #D6E4FF">한국어로 말해도 괜찮아. 영어로 바꿔 줄게!</span>
+<span style="font-size: 14px; color: #D6E4FF">{{ m.goalsNote }}</span>
 </div>
 </sc-if>
 </sc-for>
@@ -551,10 +591,10 @@ button{font-family:inherit;cursor:pointer}
 <button aria-label="도란이 말 다시 듣기" onClick="{{ replay }}" style="width: 48px; height: 48px; border: 0; border-radius: 50%; background: #EDF3FF; color: #3B6BEB; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/></svg></button>
 </div>
 <sc-if value="{{ listening }}" hint-placeholder-val="{{ false }}"><span role="status" style="display: flex; flex-direction: column; align-items: center; gap: 2px"><span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #2C58D0; white-space: nowrap"><span class="recdot"></span>듣고 있어요<span style="display: inline-flex; align-items: center; gap: 3px; height: 22px"><span class="micbar"></span><span class="micbar"></span><span class="micbar"></span><span class="micbar"></span><span class="micbar"></span><span class="micbar"></span><span class="micbar"></span></span></span><span style="font-size: 14px; color: #6B7080; white-space: nowrap">말을 멈추면 자동으로 보내요 · 버튼을 누르면 바로 보내요</span></span></sc-if>
-<sc-if value="{{ micIdleOrBusy }}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap"><span style="font-size: 15px; color: #6B7080">{{ speakLabel }}</span><button onClick="{{ toggleKo }}" aria-pressed="{{ showKoAria }}" style="{{ koChipStyle }}">{{ koChip }}</button></span></sc-if>
+<sc-if value="{{ micIdleOrBusy }}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap"><span style="font-size: 15px; color: #6B7080">{{ speakLabel }}</span><sc-if value="{{ enTalk }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toggleKo }}" aria-pressed="{{ showKoAria }}" style="{{ koChipStyle }}">{{ koChip }}</button></sc-if></span></sc-if>
 <form onSubmit="{{ sendTyped }}" style="width: 100%; display: flex; gap: 8px">
 <label for="typed" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">영어로 입력하기</label>
-<input id="typed" type="text" autocomplete="off" placeholder="말 대신 써도 돼요" style="flex: 1; min-width: 0; min-height: 44px; border: 1px solid #E6E8EF; border-radius: 999px; padding: 0 16px; font-size: 17px; font-family: inherit">
+<input id="typed" type="text" autocomplete="off" placeholder="{{ typedPh }}" style="flex: 1; min-width: 0; min-height: 44px; border: 1px solid #E6E8EF; border-radius: 999px; padding: 0 16px; font-size: 17px; font-family: inherit">
 <button type="submit" style="flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #3B6BEB; color: #FFF; font-size: 16px; font-weight: 800">보내기</button>
 </form>
 </div>
@@ -569,14 +609,14 @@ button{font-family:inherit;cursor:pointer}
 <button onClick="{{ fb.say }}" style="border: 1px solid #E6E8EF; background: #F2F3F7; color: #171C35; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 18px; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif"><span style="flex: 1">{{ fb.fix }}</span><span style="color: #3B6BEB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/></svg></span></button>
 </div>
 </sc-if>
-<sc-if value="{{ fb.noFix }}" hint-placeholder-val="{{ false }}"><span style="font-size: 17px; font-weight: 700; color: #2C58D0">잘 말했어요! 고칠 곳이 없어요.</span></sc-if>
+<sc-if value="{{ fb.noFix }}" hint-placeholder-val="{{ false }}"><span style="font-size: 17px; font-weight: 700; color: #2C58D0">{{ fb.noFixText }}</span></sc-if>
 <sc-if value="{{ fb.why }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 6px">
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; color: #3B6BEB"><span style="width: 20px; height: 20px; border-radius: 50%; background: #6E96FF; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 14px">!</span>설명</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; color: #3B6BEB"><span style="width: 20px; height: 20px; border-radius: 50%; background: #6E96FF; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 14px">!</span>{{ fb.whyLabel }}</span>
 <span style="font-size: 16px; line-height: 1.7; color: #2F3445">{{ fb.why }}</span>
 </div>
 </sc-if>
-<button onClick="{{ fb.retry }}" style="border: 0; min-height: 52px; border-radius: 999px; background: #3B6BEB; color: #FFFFFF; font-size: 18px; font-weight: 800">따라 말해 보기</button>
+<button onClick="{{ fb.retry }}" style="border: 0; min-height: 52px; border-radius: 999px; background: #3B6BEB; color: #FFFFFF; font-size: 18px; font-weight: 800">{{ fb.retryLabel }}</button>
 </div>
 </sc-if>
 </div>
@@ -1069,6 +1109,8 @@ class Component extends DCLogic {
       voiceKey: (window.BookTalk.voice.style && window.BookTalk.voice.style()) || 'friend_f',
       showKo: (function () { try { return localStorage.getItem('booktalk.ko') === '1'; } catch (e) { return false; } })(),
       koOpen: {},
+      subject: (function () { try { return localStorage.getItem('booktalk.subject') === 'ko' ? 'ko' : 'en'; } catch (e) { return 'en'; } })(),   // 홈에서 고른 과목: en 영어 북토킹 / ko 우리말 논술 토론
+      talkSubject: 'en', koMode: 'think',   // 지금 하는 대화의 과목과 토론 형태
       ws: null, wq: null, wv: 0,   // 단어 카드 / 단어 복습 / 단어장 바뀜 표시
       meGrade: BT.host.child.grade, meSaved: false, clearAsk: false,
       parent: BT.parent ? BT.parent.get() : { email: '', each: true, periods: true, sent: {} }, parentNote: '', mailNote: '', mailBusy: false, histFilter: 'all',
@@ -1111,11 +1153,58 @@ class Component extends DCLogic {
     this._lead = null; this._lastPlan = null;
     var hi = '안녕, ' + BT.host.child.name + '! 오늘 읽은 책을 보여 줄래? 읽은 쪽을 찍어서 올려 줘.';
     this.setState({
-      screen: 'talk', source: 'book', analysis: null, pages: 0, lessonPlan: null, done: false, err: '', koOpen: {},
+      talkSubject: 'en', screen: 'talk', source: 'book', analysis: null, pages: 0, lessonPlan: null, done: false, err: '', koOpen: {},
       messages: [{ role: 'tutor', kind: 'upload', text: hi }], kidTurns: 0, hintsUsed: 0, step: 0, off: 0, goalsUsed: [],
       thinking: false, hint: false, stage: '책 올리기', fb: -1, startedAt: 0, reading: false
     });
     this.say("Hi! Show me the book you read today.");
+  }
+
+/* ---------- 우리말 논술 북토론 ---------- */
+  setSubject(v) {
+    try { localStorage.setItem('booktalk.subject', v); } catch (e) {}
+    this.setState({ subject: v });
+  }
+  /* 책 사진으로 시작 */
+  openKoBook() {
+    var BT = window.BookTalk;
+    this._lead = null; this._lastPlan = null;
+    var hi = '안녕하세요, ' + BT.host.child.name + '! 오늘 읽은 책으로 토론해 볼까요? 읽은 쪽을 찍어서 올려 주세요.';
+    this.setState({
+      talkSubject: 'ko', koMode: 'think', screen: 'talk', source: 'book', analysis: null, pages: 0, lessonPlan: null, done: false, err: '', koOpen: {},
+      messages: [{ role: 'tutor', kind: 'upload', text: hi }], kidTurns: 0, hintsUsed: 0, step: 0, off: 0, goalsUsed: [],
+      thinking: false, hint: false, stage: '책 올리기', fb: -1, startedAt: 0, reading: false
+    });
+    this.say('오늘 읽은 책을 보여 주세요.');
+  }
+  /* 책을 읽은 뒤: 책 카드를 보여 주고 토론 형태를 고르게 한다 (소리 내어 읽어 주지는 않는다) */
+  koAskMode() {
+    var a = this.state.analysis;
+    var ask = '잘 읽었어요! 어떤 토론을 해 볼까요?';
+    this._lead = null;
+    this.setState({
+      thinking: false, reading: false, lessonPlan: null, done: false, kidTurns: 0, hintsUsed: 0, step: 0, off: 0, goalsUsed: [], fb: -1, stage: '토론 고르기',
+      messages: this.state.messages.concat([
+        { role: 'tutor', kind: 'book', reading: false, pages: this.state.pages, title: a.title, topic: a.topic, difficulty: a.difficulty || '', passage: a.passage || '', words: a.words || [] },
+        { role: 'tutor', kind: 'mode', text: ask, issue: a.issue ? '논제: ' + a.issue : '찬성과 반대로 나눠 토론해요' }])
+    });
+    this.say(ask);
+  }
+  koStart(mode) {
+    var a = this.state.analysis;
+    if (!a || this.state.thinking) return;
+    this.makePlan('book', { ko: true, mode: mode, title: a.title, passage: a.passage || '', issue: a.issue || '' });
+  }
+  /* 책 제목만으로 시작 / 오늘의 논제로 시작 */
+  koFromTitle(title) {
+    title = String(title || '').trim().slice(0, 60);
+    if (!title) return;
+    this.state.analysis = null;
+    this.makePlan('title', { ko: true, mode: 'think', title: title, intro: '좋아요, 오늘은 "' + title + '" 이야기를 해 봐요! 잠깐만 준비할게요.' });
+  }
+  koFromIssue(issue) {
+    this.state.analysis = null;
+    this.makePlan('issue', { ko: true, mode: 'debate', title: issue, issue: issue, intro: '오늘의 논제는 "' + issue + '"예요. 토론을 준비할게요!' });
   }
 
   push(list) {
@@ -1136,7 +1225,7 @@ class Component extends DCLogic {
       step = step.then(function () { return self.shrink(file); }).then(function (b64) {
         msgs = msgs.concat([{ role: 'kid', kind: 'photo', src: 'data:image/jpeg;base64,' + b64, note: files.length > 1 ? (idx + 1) + '/' + files.length + '쪽' : '' }]);
         self.setState({ messages: msgs });
-        return self.api({ task: 'analyze', image: b64, mediaType: 'image/jpeg', level: self.state.level });
+        return self.api({ task: 'analyze', image: b64, mediaType: 'image/jpeg', level: self.state.level, subject: self.state.talkSubject, grade: self.state.meGrade });
       }).then(function (res) {
         if (!res.ok) { reason = res.reason || reason; return; }
         pages++;
@@ -1150,12 +1239,12 @@ class Component extends DCLogic {
     });
     step.then(function () {
       if (!merged) {
-        self.setState({ thinking: false, messages: msgs.concat([{ role: 'tutor', kind: 'upload', text: (reason || '영어 글을 찾지 못했어.') + ' 글자가 잘 보이게 다시 찍어 줄래?' }]) });
+        self.setState({ thinking: false, messages: msgs.concat([{ role: 'tutor', kind: 'upload', text: self.state.talkSubject === 'ko' ? (reason || '글을 찾지 못했어요.') + ' 글자가 잘 보이게 다시 찍어 줄래요?' : (reason || '영어 글을 찾지 못했어.') + ' 글자가 잘 보이게 다시 찍어 줄래?' }]) });
         return;
       }
       self.state.messages = msgs;
       self.state.analysis = merged; self.state.pages = pages;
-      self.leadBook();
+      if (self.state.talkSubject === 'ko') self.koAskMode(); else self.leadBook();
     }).catch(function (er) { self.setState({ thinking: false, err: '사진을 읽지 못했어요: ' + er.message }); });
   }
 
@@ -1198,8 +1287,8 @@ class Component extends DCLogic {
     var first = (q0.teach ? q0.teach + ' ' : '') + q0.q;
     this.setState({
       thinking: false, lessonPlan: lp, analysis: Object.assign({}, a, { words: words }), startedAt: Date.now(),
-      messages: this.state.messages.concat([{ role: 'tutor', kind: 'goals', title: lp.title || a.title, goals: lp.goals || [], qCount: lp.questions.length }, { role: 'tutor', text: first, ko: q0.teachKo || '' }]),
-      hintText: q0.hint || 'I think…', stage: q0.stage || '마음 열기'
+      messages: this.state.messages.concat([{ role: 'tutor', kind: 'goals', title: lp.subject === 'ko' && lp.issue ? '논제: ' + lp.issue : (lp.title || a.title), goals: lp.goals || [], qCount: lp.questions.length }, { role: 'tutor', text: first, ko: q0.teachKo || '' }]),
+      hintText: q0.hint || (lp.subject === 'ko' ? '저는 … 라고 생각해요. 왜냐하면 …' : 'I think…'), stage: q0.stage || '마음 열기'
     });
     this.say(first);
   }
@@ -1218,11 +1307,13 @@ class Component extends DCLogic {
     this._lastPlan = { source: source, info: info };
     this._lead = null; this.state.reading = false;
     var req = { task: 'plan', source: source, level: this.state.level, title: info.title, passage: info.passage || '', extra: info.extra || '' };
+    var isKo = !!info.ko;
+    if (isKo) Object.assign(req, { subject: 'ko', grade: this.state.meGrade, mode: info.mode, issue: info.issue || '' });
     var base = source === 'book' ? this.state.analysis : null;
     var msgs = source === 'book'
-      ? this.state.messages.map(function (m) { return m.kind === 'book' ? Object.assign({}, m, { active: false }) : m; })
+      ? this.state.messages.filter(function (m) { return m.kind !== 'mode'; }).map(function (m) { return m.kind === 'book' ? Object.assign({}, m, { active: false }) : m; })
       : [{ role: 'tutor', text: info.intro || ('오늘은 "' + info.title + '" 이야기를 해 보자! 준비할게.') }];
-    this.setState({ screen: 'talk', source: source, lessonPlan: null, messages: msgs, thinking: true, err: '', done: false,
+    this.setState({ talkSubject: isKo ? 'ko' : 'en', koMode: info.mode || 'think', screen: 'talk', source: source, lessonPlan: null, messages: msgs, thinking: true, err: '', done: false,
       kidTurns: 0, hintsUsed: 0, step: 0, off: 0, goalsUsed: [], fb: -1, stage: '준비 중', koOpen: {}, deep: 0 });
     this.api(req)
       .then(function (lp) {
@@ -1236,6 +1327,7 @@ class Component extends DCLogic {
     var box = document.getElementById('passageBox');
     var a = Object.assign({}, this.state.analysis, { passage: box ? box.value : this.state.analysis.passage });
     this.state.analysis = a;
+    if (this.state.talkSubject === 'ko') { this.setState({ screen: 'talk', messages: this.state.messages.filter(function (m) { return m.kind !== 'mode' && m.kind !== 'book'; }) }); this.koAskMode(); return; }
     this.makePlan('book', { title: a.title, passage: a.passage });
   }
 
@@ -1265,7 +1357,8 @@ class Component extends DCLogic {
     var sentAt = Date.now(), kidAt = msgs.length - 1;
     // 고친 문장은 도란이 답을 기다리지 않고 따로 받아서, 오면 아이 말풍선에 붙인다
     var qNow = (lp.questions && lp.questions[this.state.step]) ? lp.questions[this.state.step].q : '';
-    this.api({ task: 'fix', text: text, q: qNow, level: this.state.level })
+    var subj = this.state.talkSubject;
+    this.api({ task: 'fix', text: text, q: qNow, level: this.state.level, subject: subj, grade: this.state.meGrade })
       .then(function (f) {
         var list = self.state.messages.slice(), m = list[kidAt];
         if (!m || m.role !== 'kid' || m.text !== text) return;
@@ -1273,13 +1366,13 @@ class Component extends DCLogic {
         self.setState({ messages: list });
       }).catch(function () {});
     this.api({ task: 'chat', extras: false, plan: Object.assign({ level: this.state.level }, lp), step: this.state.step, off: this.state.off, deep: this.state.deep || 0,
-      passage: a.passage, title: a.title, level: this.state.level, history: talkOnly, kidTurns: turns,
+      passage: a.passage, title: a.title, level: this.state.level, history: talkOnly, kidTurns: turns, subject: subj, grade: this.state.meGrade,
       voice: window.BookTalk.voice.style() })   // 도란이 첫마디 목소리를 답과 함께 받아 바로 말한다
       .then(function (r) {
         var list = self.state.messages.slice();
         list[kidAt] = Object.assign({}, list[kidAt], { korean: !!r.korean });
         list.push({ role: 'tutor', text: r.reply, ko: r.ko || r.koGloss || '', koSpeak: !!r.ko, starter: r.starter || '' });
-        if (!r.ko && !r.koGloss && self.state.showKo) self.loadGloss(list.length - 1, r.reply);   // 번역을 늘 보는 설정이면 뒤에서 받아 온다
+        if (!r.ko && !r.koGloss && self.state.showKo && subj !== 'ko') self.loadGloss(list.length - 1, r.reply);   // 번역을 늘 보는 설정이면 뒤에서 받아 온다
         var used = self.state.goalsUsed.slice();
         (r.usedGoals || []).forEach(function (n) { if (used.indexOf(n) < 0) used.push(n); });
         self.setState({
@@ -1317,7 +1410,7 @@ class Component extends DCLogic {
     var lp = this.state.lessonPlan || {};
     var words = (lp.words || []).map(function (w) { return w.en; }).concat((lp.goals || []).map(function (g) { return g.en; }));
     L.start({
-      words: words,
+      words: words, lang: this.state.talkSubject === 'ko' ? 'ko' : '',
       onState: function (st) { if (st !== 'listening') { var rg = document.getElementById('micLevel'); if (rg) rg.style.transform = 'scale(1)'; } self.setState({ listening: st === 'listening', thinking: st === 'thinking' }); },
       onLevel: function (v) { // 목소리 크기 막대 (다시 그리지 않고 높이만 바꾼다)
         var bars = document.querySelectorAll('.lvbar'), w = [0.6, 0.9, 1, 0.85, 0.65];
@@ -1335,11 +1428,11 @@ class Component extends DCLogic {
     var self = this;
     var end = Date.now();
     var talkOnly = this.state.messages.filter(function (m) { return !m.kind; });
-    var st = window.BookTalk.stats.calc(talkOnly, this.state.analysis, this.state.startedAt, end, this.state.hintsUsed, this.state.kidTurns);
+    var st = window.BookTalk.stats.calc(talkOnly, this.state.analysis, this.state.startedAt, end, this.state.hintsUsed, this.state.kidTurns, this.state.talkSubject === 'ko');
     var lp = this.state.lessonPlan || {};
     var cur = {
       id: end, date: new Date(end).toISOString().slice(0, 10), title: this.state.analysis.title, stats: st, report: null,
-      source: this.state.source || 'book', topic: this.state.analysis.topic || '',
+      source: this.state.source || 'book', topic: this.state.analysis.topic || '', subject: this.state.talkSubject, mode: this.state.talkSubject === 'ko' ? this.state.koMode : '',
       goals: (lp.goals || []).map(function (g, i) { return { en: g.en, ko: g.ko, used: this.state.goalsUsed.indexOf(i) > -1 }; }, this),
       koreanTurns: talkOnly.filter(function (m) { return m.role === 'kid' && m.korean; }).length,
       child: window.BookTalk.host.child.name,
@@ -1349,7 +1442,7 @@ class Component extends DCLogic {
     this.setState({ screen: 'done', endedAt: end, current: cur, reportBusy: true, rtab: 'sum', mailNote: '' });
     this.saveSession(cur);
     var a = this.state.analysis;
-    this.api({ task: 'report', title: a.title, level: this.state.level, history: talkOnly })
+    this.api({ task: 'report', title: a.title, level: this.state.level, history: talkOnly, subject: this.state.talkSubject, grade: this.state.meGrade, mode: this.state.koMode, issue: lp.issue || '' })
       .then(function (r) {
         var c = Object.assign({}, self.state.current, { report: r });
         self.setState({ current: c, reportBusy: false });
@@ -1578,7 +1671,8 @@ class Component extends DCLogic {
     var palette = [[G, '#FFF'], [B, '#FFF'], [O, '#FFF'], ['#244CC0', '#FFF'], ['#EDF3FF', '#2C58D0'], ['#EDF3FF', '#3B6BEB']];
 
     /* --- 대화 화면 --- */
-    var wordBtns = function (ws) { return (ws || []).map(function (w) { return { en: w.en, ko: w.ko, say: function () { self.openWord(w.en, ''); } }; }); };
+    var koTalk = s.talkSubject === 'ko';   // 지금 대화가 우리말 논술 토론인지
+    var wordBtns = function (ws) { return (ws || []).map(function (w) { return { en: w.en, ko: w.ko, say: function () { if (koTalk) self.say(w.en + '. ' + w.ko); else self.openWord(w.en, ''); } }; }); };
     // 글을 낱말 단위로 나눈다: 영어 낱말은 누르면 단어 카드, 나머지(띄어쓰기·문장부호)는 그대로
     var WD = window.BookTalk.words, savedSet = {};
     WD.list().forEach(function (x) { savedSet[WD.norm(x.word)] = 1; });
@@ -1607,16 +1701,18 @@ class Component extends DCLogic {
       var k = m.kind || 'text';
       return {
         isText: k === 'text', isTutor: tutor && k === 'text', isKid: !tutor && k === 'text', toks: tutor && k === 'text' ? toks(m.text) : [], ptoks: k === 'book' ? toks(m.passage || m.excerpt || '') : [],
-        isPhoto: k === 'photo', isUpload: k === 'upload', isBook: k === 'book', isGoals: k === 'goals',
+        isPhoto: k === 'photo', isUpload: k === 'upload', isBook: k === 'book', isGoals: k === 'goals', isMode: k === 'mode',
+        issue: m.issue || '', pickThink: function () { self.koStart('think'); }, pickDebate: function () { self.koStart('debate'); },
+        goalsHead: koTalk ? '오늘의 토론' : '오늘의 이야기', goalsNote: koTalk ? '정답은 없어요. 내 생각을 이유와 함께 말해 봐요!' : '한국어로 말해도 괜찮아. 영어로 바꿔 줄게!',
         text: m.text, src: m.src, note: m.note || '', active: !!m.active && !s.thinking, pages: m.pages, title: m.title, topic: m.topic,
         difficulty: m.difficulty, excerpt: m.excerpt, passage: m.passage || m.excerpt || '', reading: !!m.reading && !!s.reading, words: wordBtns(m.words), qCount: m.qCount,
         goals: (m.goals || []).map(function (g) { return { en: g.en, ko: g.ko, say: function () { self.say(g.en); } }; }),
         ko: tutor && m.ko && (m.koSpeak || s.showKo || s.koOpen[i]) ? m.ko : '',
-        koBtn: tutor && k === 'text' && !(m.koSpeak || s.showKo || s.koOpen[i]),
+        koBtn: !koTalk && tutor && k === 'text' && !(m.koSpeak || s.showKo || s.koOpen[i]),
         openKo: function () { var o = Object.assign({}, s.koOpen); o[i] = true; self.setState({ koOpen: o }); if (!m.ko) self.loadGloss(i, m.text); },
         sayKo: function () { window.BookTalk.voice.say(m.ko); },
         starter: tutor && i === s.messages.length - 1 ? (m.starter || '') : '', sayStarter: function () { self.say(String(m.starter).replace(/\s*\.\.\.\s*$/, '')); },
-        fix: tutor ? '' : (m.fix || ''), fixLabel: m.korean ? '영어로는' : '더 나은 표현',
+        fix: tutor ? '' : (koTalk ? (m.why ? '선생님 도움말' : '') : (m.fix || '')), fixLabel: koTalk ? '도움말' : (m.korean ? '영어로는' : '더 나은 표현'),
         open: function () { if (tutor) self.say(m.text); else if (m.checked) self.setState({ fb: i }); },
         wrap: 'display:flex;flex-direction:column;align-items:' + (tutor ? 'flex-start' : 'flex-end') + ';gap:2px',
         bubble: 'border:0;text-align:left;font-family:inherit;max-width:86%;padding:14px 18px;font-size:18px;font-weight:600;line-height:1.45;letter-spacing:-0.2px;border-radius:' + (tutor ? '24px 24px 24px 8px;background:#F2F3F7;color:#171C35' : '24px 24px 8px 24px;background:' + G + ';color:#FFFFFF')
@@ -1627,13 +1723,19 @@ class Component extends DCLogic {
       text: fm.text, fix: fm.fix || '', hasFix: !!fm.fix, noFix: !fm.fix, label: fm.korean ? '영어로는 이렇게' : '더 나은 표현',
       why: fm.why || (fm.korean ? '한국어로 한 말을 영어로 바꿨어요. 소리 내어 따라 말해 보세요.' : ''),
       say: function () { self.say(fm.fix); },
-      retry: function () { self.setState({ fb: -1 }); if (fm.fix) self.say(fm.fix); setTimeout(function () { self.speak(); }, 1800); }
+      retry: function () { self.setState({ fb: -1 }); if (fm.fix) self.say(fm.fix); setTimeout(function () { self.speak(); }, fm.fix ? 1800 : 200); },
+      noFixText: '잘 말했어요! 고칠 곳이 없어요.', whyLabel: koTalk ? '선생님 도움말' : '설명', retryLabel: koTalk ? '한 번 더 말해 보기' : '따라 말해 보기'
     } : { text: '', fix: '', hasFix: false, noFix: false, why: '' };
+    if (fm && koTalk) fb.noFix = false;   // 우리말 토론은 고친 문장 없이 도움말만 보여 준다
     var LP = s.lessonPlan || { questions: [], goals: [], words: [] };
     var qn = LP.questions.length || 6;
     var pct = s.done ? 100 : Math.min(100, Math.round(s.step / qn * 100));
     var goalChips = (LP.goals || []).map(function (g, i) { var on = s.goalsUsed.indexOf(i) > -1; return { en: g.en, mark: on ? '✓' : '○', style: 'padding:5px 10px;border-radius:999px;font-size:14px;font-weight:700;font-family:Plus Jakarta Sans,sans-serif;' + (on ? 'background:' + G + ';color:#FFF' : 'background:#F2F3F7;color:#6B7080') }; });
-    var SRC = { book: '북토킹', topic: '오늘의 주제', free: '프리토킹', textbook: '교과서', novel: '원서' };
+    var SRC = { book: '북토킹', topic: '오늘의 주제', free: '프리토킹', textbook: '교과서', novel: '원서', title: '책 토론', issue: '오늘의 논제' };
+    // 오늘의 논제 (찬반 토론): 날짜로 하루 하나씩
+    var KO_ISSUES = ['숙제는 없어져야 한다', '초등학생도 스마트폰이 필요하다', '교실에서 자리는 내가 정해야 한다', '반려동물은 누구나 키워도 된다', '급식은 남기지 않고 다 먹어야 한다', '친구의 잘못은 선생님께 알려야 한다', '학교에 교복이 있으면 좋다', '게임은 공부에 도움이 된다', '용돈은 집안일을 해야 받을 수 있다', '동물원은 있어야 한다', '거짓말은 어떤 때에도 하면 안 된다', '방학은 지금보다 길어야 한다', '로봇 선생님이 있으면 좋다', '일기는 매일 써야 한다', '쉬는 시간은 더 길어야 한다', '책은 종이책으로 읽는 것이 좋다', '어린이도 유튜브 채널을 만들어도 된다', '시험은 없어져야 한다', '놀이터에서는 큰 아이가 양보해야 한다', '선의의 거짓말은 해도 된다'];
+    var koIssue = KO_ISSUES[Math.floor(Date.now() / 86400000 + 0.375) % KO_ISSUES.length];
+    var tabStyle = function (on, c) { return 'border:0;min-height:44px;border-radius:14px;font-size:16px;font-weight:800;font-family:inherit;' + (on ? 'background:#FFFFFF;color:' + c + ';box-shadow:0 1px 4px rgba(20,30,60,.12)' : 'background:transparent;color:#6B7080'); };
     var TP = window.BookTalk.topics;
     var todayT = TP.today(new Date());
     var lastTutor = s.messages.filter(function (m) { return m.role === 'tutor'; }).slice(-1)[0];
@@ -1743,6 +1845,12 @@ class Component extends DCLogic {
     var st0 = (s.current && s.current.stats) || { sentences: 0, unique: 0, minutes: 0 };
 
     return {
+      isKoSubj: s.subject === 'ko', isEnSubj: s.subject !== 'ko', subjEnAria: s.subject !== 'ko' ? 'true' : 'false', subjKoAria: s.subject === 'ko' ? 'true' : 'false',
+      subjEnStyle: tabStyle(s.subject !== 'ko', '#3B6BEB'), subjKoStyle: tabStyle(s.subject === 'ko', '#14886C'),
+      pickEn: function () { self.setSubject('en'); }, pickKo: function () { self.setSubject('ko'); },
+      goKoBook: function () { self.openKoBook(); }, koIssue: koIssue, goKoIssue: function () { self.koFromIssue(koIssue); },
+      goKoTitle: function (e) { e.preventDefault(); var b = document.getElementById('koTitleBox'); self.koFromTitle(b ? b.value : ''); },
+      talkTip: koTalk ? '정답은 없어요 · 내 생각을 이유와 함께 말해 봐요' : '모르는 단어는 눌러 봐 · 한국어로 말해도 괜찮아!', typedPh: koTalk ? '말 대신 써도 돼요' : '말 대신 써도 돼요',
       isHome: s.screen === 'home', isConfirm: s.screen === 'confirm', isTalk: s.screen === 'talk',
       isDone: s.screen === 'done', isReport: s.screen === 'report', isStats: s.screen === 'stats', isShelf: s.screen === 'shelf',
       isReview: s.screen === 'review', isPlan: s.screen === 'plan', isRank: s.screen === 'rank',
@@ -1884,7 +1992,7 @@ class Component extends DCLogic {
 
       shown: shown, thinking: s.thinking, stageLabel: s.stage,
       progressStyle: 'width:' + pct + '%;height:100%;background:' + G + ';border-radius:3px',
-      showHint: s.hint, hintText: '이렇게 시작해 봐: ' + s.hintText,
+      showHint: s.hint, hintText: (koTalk ? '이렇게 시작해 봐요: ' : '이렇게 시작해 봐: ') + s.hintText, enTalk: !koTalk,
       toggleHint: function () { self.setState({ hint: !s.hint, hintsUsed: s.hint ? s.hintsUsed : s.hintsUsed + 1 }); },
       speak: function () { self.speak(); },
       listening: !!s.listening, micBusy: !s.listening && !!s.thinking, micIdle: !s.listening && !s.thinking, micIdleOrBusy: !s.listening,
@@ -1896,7 +2004,7 @@ class Component extends DCLogic {
       koKnob: 'width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.2)',
       koChip: s.showKo ? '🇰🇷 풀이 켜짐' : '🇰🇷 풀이 꺼짐',
       koChipStyle: 'border:0;min-height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;font-family:inherit;' + (s.showKo ? 'background:#EDF3FF;color:#2C58D0' : 'background:#F2F3F7;color:#6B7080'),
-      speakLabel: !s.lessonPlan ? (s.reading ? '도란이가 읽어 주고 있어요 · 다 읽으면 질문할게요' : s.thinking ? '도란이가 준비하고 있어요' : (self._lastPlan ? '준비가 안 됐어요 · 누르면 다시 준비해요' : '먼저 책 사진을 올려요')) : s.done ? '눌러서 마치기' : (s.listening ? '듣고 있어요 · 말이 끝나면 자동으로 보내요' : (s.thinking ? '도란이가 생각 중이에요' : '누르고 말하기 · 한국어도 OK')),
+      speakLabel: !s.lessonPlan ? (s.reading ? '도란이가 읽어 주고 있어요 · 다 읽으면 질문할게요' : s.thinking ? '도란이가 준비하고 있어요' : (self._lastPlan ? '준비가 안 됐어요 · 누르면 다시 준비해요' : '먼저 책 사진을 올려요')) : s.done ? '눌러서 마치기' : (s.listening ? '듣고 있어요 · 말이 끝나면 자동으로 보내요' : (s.thinking ? '도란이가 생각 중이에요' : (koTalk ? '누르고 말하기' : '누르고 말하기 · 한국어도 OK'))),
       replay: function () { self.say(lastTutor && lastTutor.text); },
       sendTyped: function (e) { e.preventDefault(); var inp = document.getElementById('typed'); var v = inp ? inp.value : ''; if (inp) inp.value = ''; self.sendKid(v); },
       canFinish: s.kidTurns >= 2, finishTalk: function () { self.finishTalk(); },

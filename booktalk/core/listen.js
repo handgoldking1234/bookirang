@@ -109,7 +109,7 @@
           if (blob.size < 1200) { state('idle'); opts.onError && opts.onError('잘 듣지 못했어요. 조금 더 크게 말해 볼까?'); return; }
           state('thinking');
           toBase64(blob)
-            .then(function (b64) { info.sttStart = Date.now(); return BT.api.call({ task: 'transcribe', audio: b64, mime: type, words: opts.words || [], durationMs: dur }); })
+            .then(function (b64) { info.sttStart = Date.now(); return BT.api.call({ task: 'transcribe', audio: b64, mime: type, words: opts.words || [], durationMs: dur, lang: opts.lang || '' }); })
             .then(function (r) {
               info.sttMs = Date.now() - info.sttStart;   // 말 → 글자 바꾸는 데 걸린 시간
               state('idle');
@@ -137,7 +137,7 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { fail('이 브라우저는 음성 인식을 지원하지 않아요. 아래 칸에 써 주세요.'); return; }
     sr = new SR();
-    sr.lang = 'en-US'; sr.interimResults = false; sr.maxAlternatives = 1;
+    sr.lang = opts.lang === 'ko' ? 'ko-KR' : 'en-US'; sr.interimResults = false; sr.maxAlternatives = 1;
     var got = false;
     info = { path: 'browser' };
     sr.onresult = function (ev) { got = true; var t = ev.results[0][0].transcript; cleanup(); state('idle'); opts.onText && opts.onText(t); };
