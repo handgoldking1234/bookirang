@@ -206,6 +206,39 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-if>
 
+<!-- ===== PLAN(논술): 학년에 맞는 책과 논제 추천 ===== -->
+<sc-if value="{{ isPlanKo }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div class="topbar" style="padding-top: 20px; display: flex; flex-direction: column; gap: 6px">
+<b style="font-size: 24px; letter-spacing: -0.5px">{{ childName }} 맞춤 토론 추천</b>
+<span style="font-size: 15px; color: #6B7080; line-height: 1.6">학년에 맞는 책과 토론할 논제를 골랐어요. 읽은 책이 있으면 바로 토론해 봐요.</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="padding: 6px 12px; border-radius: 999px; background: #14886C; color: #FFF; font-size: 15px; font-weight: 700">{{ kp.band }}</span>
+<span style="padding: 6px 12px; border-radius: 999px; background: #EAF7F3; color: #14886C; font-size: 15px; font-weight: 700">{{ kp.doneNote }}</span>
+</div>
+<button onClick="{{ goKoIssue }}" style="border: 0; background: #FFF4E0; color: #171C35; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px; text-align: left">
+<span style="font-size: 14px; font-weight: 800; color: #B26A00">오늘의 논제 · 책 없이 찬반 토론</span>
+<b style="font-size: 19px; line-height: 1.4">{{ koIssue }}</b>
+<span style="align-self: flex-start; margin-top: 4px; padding: 8px 14px; border-radius: 999px; background: #171C35; color: #FFF; font-size: 15px; font-weight: 800">토론 시작</span>
+</button>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<b style="font-size: 17px">이 책 읽어 봤나요? 논제로 토론해요</b>
+<sc-for list="{{ kp.books }}" as="b" hint-placeholder-count="4">
+<div style="border: 1px solid #E6E8EF; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><b style="font-size: 18px">{{ b.title }}</b><span style="font-size: 14px; color: #6B7080">{{ b.author }}</span><sc-if value="{{ b.done }}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #DDF3EC; color: #14886C; font-size: 13px; font-weight: 800">토론했어요</span></sc-if></div>
+<span style="font-size: 15px; line-height: 1.5; color: #2F3445; background: #F2F3F7; border-radius: 10px; padding: 8px 10px">논제 · {{ b.issue }}</span>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ b.debate }}" style="flex: 1; border: 0; min-height: 46px; border-radius: 999px; background: #14886C; color: #FFF; font-size: 16px; font-weight: 800">찬반 토론</button>
+<button onClick="{{ b.think }}" style="flex: 1; border: 1px solid #BFE5DA; min-height: 46px; border-radius: 999px; background: #FFF; color: #14886C; font-size: 16px; font-weight: 800">생각 넓히기</button>
+</div>
+</div>
+</sc-for>
+</div>
+<span style="font-size: 14px; color: #767676; text-align: center; line-height: 1.6">책을 다 읽은 뒤에 토론해요. 도란이는 줄거리를 대신 말해 주지 않고 읽은 내용을 물어봐요.</span>
+</div>
+</sc-if>
+
 <!-- ===== PLAN: 2주 14권 추천 ===== -->
 <sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
 <div class="scroll" style="flex: 1; overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 16px">
@@ -690,7 +723,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="display: flex; background: #F2F3F7; border-radius: 999px; padding: 4px">
 <button onClick="{{ setRSum }}" style="{{ rSumBtn }}">요약</button>
 <button onClick="{{ setRWord }}" style="{{ rWordBtn }}">단어 분석</button>
-<button onClick="{{ setRFix }}" style="{{ rFixBtn }}">교정</button>
+<button onClick="{{ setRFix }}" style="{{ rFixBtn }}">{{ L.fixTab }}</button>
 <button onClick="{{ setRTalk }}" style="{{ rTalkBtn }}">대화</button>
 </div>
 <sc-if value="{{ rTalk }}" hint-placeholder-val="{{ false }}">
@@ -730,9 +763,9 @@ button{font-family:inherit;cursor:pointer}
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
 <div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">말한 문장</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.sentences }}</b><span style="font-size: 13px; color: #6B7080">{{ rp.turns }}번 대답했어요</span></div>
-<div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">평균 문장 길이</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.avg }}단어</b><span style="font-size: 13px; color: #6B7080">길수록 자세히 말한 거예요</span></div>
+<div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">평균 문장 길이</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.avg }}{{ L.avgUnit }}</b><span style="font-size: 13px; color: #6B7080">길수록 자세히 말한 거예요</span></div>
 <div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">스스로 말하기</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.self }}%</b><span style="font-size: 13px; color: #6B7080">힌트 {{ rp.hints }}회 사용</span></div>
-<div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">고친 표현</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.fixCount }}개</b><span style="font-size: 13px; color: #6B7080">교정 탭에서 확인</span></div>
+<div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">{{ L.fixCount }}</span><b style="font-size: 26px; color: #3B6BEB">{{ rp.fixCount }}개</b><span style="font-size: 13px; color: #6B7080">{{ L.fixWhere }}</span></div>
 </div>
 <sc-if value="{{ rp.hasGoals }}" hint-placeholder-val="{{ false }}">
 <div style="border: 1px solid #E6E8EF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
@@ -803,7 +836,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{ rFix }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
 <div style="border: 1px solid #E6E8EF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
-<b style="font-size: 17px; padding-bottom: 6px">표현 교정</b>
+<b style="font-size: 17px; padding-bottom: 6px">{{ L.fixHead }}</b>
 <sc-if value="{{ rp.noFix }}" hint-placeholder-val="{{ false }}"><span style="font-size: 16px; color: #6B7080">고칠 문장이 없었어요. 아주 잘했어요!</span></sc-if>
 <sc-for list="{{ rp.fixes }}" as="f" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 2px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; padding: 10px 0; border-top: 1px solid #EEF0F5">
@@ -814,10 +847,10 @@ button{font-family:inherit;cursor:pointer}
 </sc-for>
 </div>
 <div style="background: #F4F8FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
-<b style="font-size: 17px; color: #3B6BEB">다음 북토킹 팁</b>
+<b style="font-size: 17px; color: #3B6BEB">{{ L.nextTip }}</b>
 <span style="font-size: 16px; line-height: 1.6; color: #2F3445">{{ rp.nextTip }}</span>
 </div>
-<button onClick="{{ goReview }}" style="border: 0; min-height: 52px; border-radius: 999px; background: #3B6BEB; color: #FFF; font-size: 17px; font-weight: 800">고친 표현 다시 말하기</button>
+<sc-if value="{{ rp.isEn }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goReview }}" style="border: 0; min-height: 52px; border-radius: 999px; background: #3B6BEB; color: #FFF; font-size: 17px; font-weight: 800">고친 표현 다시 말하기</button></sc-if>
 </div>
 </sc-if>
 
@@ -854,9 +887,9 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<div style="background: #3B6BEB; color: #FFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #D6E4FF">{{ periodName }} 읽은 책</span><b style="font-size: 28px">{{ books }}권</b></div>
-<div style="background: #EDF3FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #3B6BEB">지금까지 쓴 어휘</span><b style="font-size: 28px; color: #3B6BEB">{{ vocab }}개</b></div>
-<div style="background: #EDF3FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #3B6BEB">{{ periodName }} 쓴 단어</span><b style="font-size: 28px; color: #3B6BEB">{{ newWords }}개</b></div>
+<div style="background: #3B6BEB; color: #FFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #D6E4FF">{{ periodName }} {{ L.statBooks }}</span><b style="font-size: 28px">{{ books }}{{ L.statBooksUnit }}</b></div>
+<div style="background: #EDF3FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #3B6BEB">{{ L.statVocab }}</span><b style="font-size: 28px; color: #3B6BEB">{{ vocab }}개</b></div>
+<div style="background: #EDF3FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #3B6BEB">{{ periodName }} {{ L.statWords }}</span><b style="font-size: 28px; color: #3B6BEB">{{ newWords }}개</b></div>
 <div style="background: #F2F3F7; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #6B7080">대화 시간</span><b style="font-size: 28px">{{ minutes }}분</b></div>
 </div>
 <div style="border: 1px solid #E6E8EF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
@@ -866,7 +899,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="background: #F2F3F7; border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px"><b style="{{ x.style }}">{{ x.n }}</b><span style="font-size: 13px; color: #6B7080">{{ x.name }}</span></div>
 </sc-for>
 </div>
-<span style="font-size: 14px; color: #6B7080">목표 표현 성공률 {{ goalRate }}</span>
+<span style="font-size: 14px; color: #6B7080">{{ L.goalRate }} {{ goalRate }}</span>
 </div>
 <div style="border: 1px solid #E6E8EF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
 <b style="font-size: 17px">말하기 역량</b>
@@ -878,12 +911,16 @@ button{font-family:inherit;cursor:pointer}
 </sc-for>
 </div>
 <button onClick="{{ goPlan }}" style="border: 0; background: #F2F3F7; border-radius: 20px; padding: 18px; display: flex; gap: 14px; align-items: center; text-align: left; color: #171C35">
-<span style="width: 52px; height: 52px; border-radius: 16px; background: #3B6BEB; color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; flex: none">Lv.3</span>
+<span style="width: 52px; height: 52px; border-radius: 16px; background: #3B6BEB; color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 19px; flex: none">{{ L.planBadge }}</span>
 <span style="flex: 1; display: flex; flex-direction: column; gap: 6px">
-<b style="font-size: 17px">중급 리더 · 2주 플랜 5/14</b>
-<span style="height: 8px; border-radius: 4px; background: #DDE0E8; overflow: hidden; display: block"><span style="width: 36%; height: 100%; background: #3B6BEB; display: block"></span></span>
+<b style="font-size: 17px">{{ L.planCard }}</b>
+<span style="height: 8px; border-radius: 4px; background: #DDE0E8; overflow: hidden; display: block"><span data-grow="x" style="{{ planCardBar }}"></span></span>
 </span>
 </button>
+<sc-if value="{{ isKoSubj }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #EAF7F3; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #14886C">이유를 들어 말한 횟수</span><b style="font-size: 28px; color: #14886C">{{ koReasons }}번</b><span style="font-size: 13px; color: #6B7080">"왜냐하면", "~때문에"로 말한 대답</span></div>
+<div style="background: #F7F5FF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5B3FD6">첨삭 받은 글</span><b style="font-size: 28px; color: #5B3FD6">{{ koEssays }}편</b><span style="font-size: 13px; color: #6B7080">토론 뒤 쓴 글과 따로 올린 글</span></div>
+</div></sc-if>
 <span style="font-size: 14px; color: #767676; text-align: center">{{ statsNote }}</span>
 </div>
 </sc-if>
@@ -892,7 +929,7 @@ button{font-family:inherit;cursor:pointer}
 <sc-if value="{{ isRank }}" hint-placeholder-val="{{ false }}">
 <div class="scroll" style="flex: 1; overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 14px">
 <div class="topbar" style="padding-top: 20px; display: flex; justify-content: space-between; align-items: center">
-<b style="font-size: 24px; letter-spacing: -0.5px">리딩 성장 기록</b>
+<b style="font-size: 24px; letter-spacing: -0.5px">{{ L.rankTitle }}</b>
 <span style="padding: 6px 12px; border-radius: 999px; background: #F2F3F7; font-size: 15px; font-weight: 700">2026년 11월</span>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #E6E8EF">
@@ -905,7 +942,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; justify-content: space-between; align-items: center">
 <div style="display: flex; background: #F2F3F7; border-radius: 999px; padding: 4px">
-<button onClick="{{ setRead }}" style="{{ kRead }}">다독왕</button>
+<button onClick="{{ setRead }}" style="{{ kRead }}">{{ L.readKing }}</button>
 <button onClick="{{ setDays }}" style="{{ kDays }}">개근왕</button>
 </div>
 <button onClick="{{ toggleSame }}" style="border: 0; background: none; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #171C35; min-height: 44px">
@@ -934,7 +971,7 @@ button{font-family:inherit;cursor:pointer}
 
 <sc-if value="{{ vMile }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 15px; color: #6B7080">완독한 책이 쌓이면 클럽 배지를 받아요. 지금까지 {{ totalBooks }}권!</span>
+<span style="font-size: 15px; color: #6B7080">{{ L.milesNote }}</span>
 <sc-for list="{{ miles }}" as="m" hint-placeholder-count="5">
 <div style="display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid #E6E8EF; border-radius: 16px">
 <span style="{{ m.badge }}">{{ m.n }}</span>
@@ -949,12 +986,12 @@ button{font-family:inherit;cursor:pointer}
 
 <sc-if value="{{ vHall }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 15px; color: #6B7080">지난달의 다독왕과 개근왕</span>
+<span style="font-size: 15px; color: #6B7080">지난달의 {{ L.readKing }}과 개근왕</span>
 <sc-for list="{{ hall }}" as="h" hint-placeholder-count="3">
 <div style="border: 1px solid #E6E8EF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <b style="font-size: 17px">{{ h.month }}</b>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<div style="background: #EDF3FF; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #3B6BEB; font-weight: 700">다독왕</span><b style="font-size: 17px">{{ h.reader }}</b><span style="font-size: 14px; color: #6B7080">{{ h.books }}</span></div>
+<div style="background: #EDF3FF; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #3B6BEB; font-weight: 700">{{ L.readKing }}</span><b style="font-size: 17px">{{ h.reader }}</b><span style="font-size: 14px; color: #6B7080">{{ h.books }}</span></div>
 <div style="background: #EDF3FF; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #3B6BEB; font-weight: 700">개근왕</span><b style="font-size: 17px">{{ h.steady }}</b><span style="font-size: 14px; color: #6B7080">{{ h.days }}</span></div>
 </div>
 </div>
@@ -1148,7 +1185,7 @@ button{font-family:inherit;cursor:pointer}
 <nav aria-label="하단 메뉴" style="{{ tabBarStyle }}">
 <button onClick="{{ goHome }}" style="{{ tabHome }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>홈</button>
 <sc-if value="{{ hasPlan }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goPlan }}" style="{{ tabPlan }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>추천</button></sc-if>
-<button onClick="{{ goReport }}" style="{{ tabReport }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>리포트</button>
+<button onClick="{{ goReportTab }}" style="{{ tabReport }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>리포트</button>
 <button onClick="{{ goStats }}" style="{{ tabStats }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>성장</button>
 <sc-if value="{{ hasRank }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goRank }}" style="{{ tabRank }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>랭킹</button></sc-if>
 </nav>
@@ -1346,11 +1383,11 @@ class Component extends DCLogic {
     this.makePlan('book', { ko: true, mode: mode, title: a.title, passage: a.passage || '', issue: a.issue || '' });
   }
   /* 책 제목만으로 시작 / 오늘의 논제로 시작 */
-  koFromTitle(title) {
+  koFromTitle(title, mode, issue) {
     title = String(title || '').trim().slice(0, 60);
     if (!title) return;
     this.state.analysis = null;
-    this.makePlan('title', { ko: true, mode: 'think', title: title, intro: '좋아요, 오늘은 "' + title + '" 이야기를 해 봐요! 잠깐만 준비할게요.' });
+    this.makePlan('title', { ko: true, mode: mode === 'debate' ? 'debate' : 'think', issue: issue || '', title: title, intro: '좋아요, 오늘은 "' + title + '" 이야기를 해 봐요! 잠깐만 준비할게요.' });
   }
   koFromIssue(issue) {
     this.state.analysis = null;
@@ -1940,7 +1977,11 @@ class Component extends DCLogic {
     var talkView = function (list) { return (list || []).map(function (m) { var tutor = m.role === 'tutor'; return { text: m.text, fix: tutor ? '' : (m.fix || ''), ko: tutor && s.showKo ? (m.ko || '') : '', say: function () { if (tutor) self.say(m.text); else window.BookTalk.voice.say(m.fix || m.text); },
       wrap: 'display:flex;flex-direction:column;align-items:' + (tutor ? 'flex-start' : 'flex-end') + ';gap:2px',
       bubble: 'border:0;text-align:left;font-family:inherit;max-width:86%;padding:12px 16px;font-size:16px;font-weight:600;line-height:1.45;border-radius:' + (tutor ? '20px 20px 20px 6px;background:#F2F3F7;color:#171C35' : '20px 20px 6px 20px;background:' + G + ';color:#FFFFFF') }; }); };
-    var cur = s.current || s.sessions[0] || null;
+    var koSel = s.subject === 'ko';   // 홈에서 고른 과목 (추천·리포트·성장·랭킹이 이것에 따라 달라진다)
+    var subjOf = function (x) { return x && x.subject === 'ko' ? 'ko' : 'en'; };
+    var mySessions = s.sessions.filter(function (x) { return subjOf(x) === (koSel ? 'ko' : 'en'); });
+    var cur = s.current || mySessions[0] || null;
+    var repKo = cur ? subjOf(cur) === 'ko' : koSel;   // 지금 보는 리포트가 논술인지
     var rp;
     if (cur) {
       var st = cur.stats, rr = cur.report || {};
@@ -1959,7 +2000,7 @@ class Component extends DCLogic {
         goalScore: (cur.goals || []).filter(function (g) { return g.used; }).length + '/' + (cur.goals || []).length,
         goals: (cur.goals || []).map(function (g) { return { en: g.en, mark: g.used ? '✓' : '·', state: g.used ? '썼어요' : '다음에 써 보기', badge: 'width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;' + (g.used ? 'background:' + G + ';color:#FFF' : 'background:#EDF3FF;color:#2C58D0') }; }),
         sourceNote: (SRC[cur.source] || '북토킹') + (cur.koreanTurns ? ' · 한국어로 말한 뒤 영어로 바꿔 본 문장 ' + cur.koreanTurns + '개' : ''),
-        kindLabel: (SRC[cur.source] || '북토킹'), talk: talkView(cur.talk), noTalk: !(cur.talk && cur.talk.length),
+        kindLabel: (SRC[cur.source] || '북토킹'), talk: talkView(cur.talk), noTalk: !(cur.talk && cur.talk.length), isEn: !repKo,
         hasEssay: !!(cur.essay && cur.essay.text), essayText: cur.essay ? cur.essay.text : '', essayPraise: cur.essay && cur.essay.fb ? cur.essay.fb.praise : '',
         essayFixes: cur.essay && cur.essay.fb ? (cur.essay.fb.fixes || []) : [], essayNext: cur.essay && cur.essay.fb ? (cur.essay.fb.next || '') : ''
       };
@@ -1974,23 +2015,37 @@ class Component extends DCLogic {
         overWord: 'good', overAlt: ['great', 'amazing', 'wonderful'], expressions: ['migrate', 'for hours', 'talk to'],
         fixes: [{ from: 'They sing song for a long time.', to: 'They sing songs for a long time.', why: '노래가 여러 곡이면 songs' }],
         noFix: false, nextTip: '이유를 말할 때 because로 시작해 보게 해 주세요.', note: '아직 북토킹 기록이 없어서 샘플 리포트를 보여 줘요',
-        kindLabel: '샘플', noTalk: false,
+        kindLabel: '샘플', noTalk: false, isEn: true,
         talk: talkView([{ role: 'tutor', text: 'Why do whales sing?' }, { role: 'kid', text: 'They sing for talk friends.', fix: 'They sing to talk to their friends.' }, { role: 'tutor', text: 'Oh, to talk to their friends! How do you know?', ko: '아, 친구랑 이야기하려고! 어떻게 알았어?' }, { role: 'kid', text: 'The book says they sing for hours.' }]),
         hasGoals: true, goalScore: '2/3', sourceNote: '북토킹 · 샘플',
         goals: [['I think ... because ...', true], ['It sounds like ...', true], ['If I were ..., I would ...', false]].map(function (g) { return { en: g[0], mark: g[1] ? '✓' : '·', state: g[1] ? '썼어요' : '다음에 써 보기', badge: 'width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;' + (g[1] ? 'background:' + G + ';color:#FFF' : 'background:#EDF3FF;color:#2C58D0') }; })
       };
     }
+    if (!cur && koSel) Object.assign(rp, {
+      title: '흥부와 놀부', isEn: false, sourceNote: '논술 북토론 · 샘플', note: '아직 논술 토론 기록이 없어서 샘플 리포트를 보여 줘요',
+      praise: '"형제니까 용서해야 해요"라며 주장과 이유를 함께 말했어요.', comprehension: '이야기의 흐름을 알고, 주장에 이유를 붙여 말할 수 있어요.',
+      avg: 5.1, total: 96, unique: 61, ttr: 64, fixCount: 1,
+      topWords: [['용서', 6], ['형제', 5], ['욕심', 4], ['생각해요', 4], ['왜냐하면', 3], ['제비', 2]].map(function (t, i) { return { w: t[0], n: t[1], style: 'width:' + Math.round(t[1] / 6 * 100) + '%;height:100%;border-radius:5px;background:' + (i === 0 ? G : '#A6C1FF') }; }),
+      bookWords: [['욕심', true], ['박', true], ['은혜', false]].map(function (b) { return { w: b[0], label: b[1] ? '말했어요' : '다음에 써 보기', style: 'padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700;background:#EDF3FF;color:#2C58D0' }; }),
+      overWord: '좋아요', overAlt: ['옳아요', '마음에 들어요', '훌륭해요'], expressions: ['왜냐하면', '~때문에', '하지만'],
+      fixes: [{ from: '놀부는 나빠요.', to: '놀부는 동생을 내쫓았기 때문에 잘못했다고 생각해요.', why: '책 속 장면을 근거로 덧붙였어요' }],
+      nextTip: '주장 뒤에 "책에서 ~했기 때문이에요"처럼 근거를 붙여 보게 해 주세요.',
+      talk: talkView([{ role: 'tutor', text: '흥부는 놀부를 용서해야 할까요?' }, { role: 'kid', text: '저는 용서해야 한다고 생각해요.' }, { role: 'tutor', text: '용서해야 한다고 생각했군요. 왜 그렇게 생각해요?' }, { role: 'kid', text: '왜냐하면 형제니까요.' }]),
+      goalScore: '2/3',
+      goals: [['저는 ~라고 생각해요', true], ['왜냐하면 ~', true], ['하지만 ~', false]].map(function (g) { return { en: g[0], mark: g[1] ? '✓' : '·', state: g[1] ? '썼어요' : '다음에 써 보기', badge: 'width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;' + (g[1] ? 'background:' + G + ';color:#FFF' : 'background:#EDF3FF;color:#2C58D0') }; })
+    });
     var fixesForReview = rp.fixes.length ? rp.fixes : [{ from: 'They sing song.', to: 'They sing songs.' }];
     var r = Math.min(s.review, fixesForReview.length - 1);
 
     /* --- 주간·월간·연간 통계 (계산은 BookTalk.stats.aggregate) --- */
-    var hasReal = s.sessions.length > 0;
-    var ag = window.BookTalk.stats.aggregate(s.sessions, s.period, new Date());
+    var hasReal = mySessions.length > 0;
+    var ag = window.BookTalk.stats.aggregate(mySessions, s.period, new Date());
     var sample = {
       week: { values: [12, 0, 15, 21, 0, 20, 18], books: 4, minutes: 52, words: 23, vocab: 412 },
       month: { values: [54, 61, 72, 86], books: 12, minutes: 186, words: 71, vocab: 412 },
       year: { values: [40, 52, 61, 58, 70, 77, 81, 66, 90, 98, 112, 86], books: 98, minutes: 1240, words: 388, vocab: 412 }
     }[s.period];
+    if (koSel) sample = { week: { values: [8, 0, 11, 0, 14, 9, 12], books: 4, minutes: 46, words: 31, vocab: 228 }, month: { values: [31, 38, 44, 54], books: 11, minutes: 150, words: 96, vocab: 228 }, year: { values: [0, 0, 0, 0, 0, 0, 0, 22, 41, 58, 74, 54], books: 34, minutes: 470, words: 228, vocab: 228 } }[s.period];
     var vals = hasReal ? ag.values : sample.values;
     var vmax = Math.max.apply(null, vals.concat([1]));
     var bars = ag.labels.map(function (label, i) {
@@ -2001,14 +2056,22 @@ class Component extends DCLogic {
     var periodName = { week: '이번 주', month: '최근 4주', year: '최근 12개월' }[s.period];
     var agg = hasReal ? { books: ag.books, minutes: ag.minutes, newWords: ag.words, vocab: ag.vocab } : { books: sample.books, minutes: sample.minutes, newWords: sample.words, vocab: sample.vocab };
     var skillBase = hasReal && ag.books ? ag.skills : { amount: 78, length: 64, variety: 58, self: 71 };
-    var srcCount = hasReal ? ag.sources : { book: 6, topic: 3, free: 2, textbook: 1, novel: 1 };
+    var srcCount = hasReal ? ag.sources : (koSel ? { book: 5, title: 3, issue: 3 } : { book: 6, topic: 3, free: 2, textbook: 1, novel: 1 });
+    // 논술: 이유를 들어 말한 횟수(저장된 대화에서 셈)와 첨삭 받은 글 수
+    var koReasons = 0, koEssays = 0;
+    if (koSel) {
+      mySessions.forEach(function (x) { (x.talk || []).forEach(function (m) { if (m.role === 'kid' && /왜냐하면|때문|니까|라서|해서|으니/.test(m.text || '')) koReasons++; }); if (x.essay) koEssays++; });
+      try { koEssays += JSON.parse(localStorage.getItem('booktalk.' + window.BookTalk.host.child.id + '.essays') || '[]').length; } catch (e) {}
+      if (!hasReal) { koReasons = 14; koEssays = koEssays || 3; }
+    }
     var srcColor = { book: G, topic: '#6A4FD0', free: '#C23C70', textbook: '#1E8A5E', novel: '#244CC0' };
     var SRC_SHORT = { book: '북토킹', topic: '주제', free: '프리', textbook: '교과서', novel: '원서' };
-    var srcList = ['book', 'topic', 'free', 'textbook', 'novel'].map(function (k) { return { name: SRC_SHORT[k], n: srcCount[k] || 0, style: 'font-size:20px;color:' + srcColor[k] }; });
+    if (koSel) { SRC_SHORT = { book: '책 사진', title: '책 제목', issue: '논제' }; srcColor = { book: '#14886C', title: '#3B6BEB', issue: '#B26A00' }; }
+    var srcList = (koSel ? ['book', 'title', 'issue'] : ['book', 'topic', 'free', 'textbook', 'novel']).map(function (k) { return { name: SRC_SHORT[k], n: srcCount[k] || 0, style: 'font-size:20px;color:' + srcColor[k] }; });
     var goalRate = hasReal ? (ag.goalRate == null ? '아직 없어요' : ag.goalRate + '%') : '67%';
     var skills = [
-      { name: '말하기 양', v: skillBase.amount, c: G }, { name: '문장 길이', v: skillBase.length, c: B },
-      { name: '어휘 다양성', v: skillBase.variety, c: O }, { name: '스스로 말하기', v: skillBase.self, c: '#244CC0' }
+      { name: '말하기 양', v: skillBase.amount, c: G }, { name: koSel ? '길게 말하기' : '문장 길이', v: skillBase.length, c: B },
+      { name: koSel ? '낱말 다양성' : '어휘 다양성', v: skillBase.variety, c: O }, { name: '스스로 말하기', v: skillBase.self, c: '#244CC0' }
     ].map(function (k) { return { name: k.name, v: k.v, style: 'width:' + k.v + '%;height:100%;border-radius:4px;background:' + k.c }; });
 
     /* --- 2주 플랜 (샘플) --- */
@@ -2017,15 +2080,43 @@ class Component extends DCLogic {
     var days = titles.map(function (t, i) { var bg = i < doneN ? G : (i === today ? B : '#EEF0F5'); return { n: i < doneN ? '✓' : String(i + 1), style: 'aspect-ratio:1;border-radius:10px;background:' + bg + ';color:' + (i <= today ? '#FFF' : '#6B7080') + ';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800' }; });
     var plan = titles.map(function (t, i) { var c = i < doneN ? G : (i === today ? '#3B6BEB' : '#767676'); return { day: 'D' + (i + 1), title: t[0], genre: t[1], state: i < doneN ? '완료' : (i === today ? '오늘' : '예정'), badge: 'width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:' + (i < doneN ? '#EDF3FF' : (i === today ? '#EDF3FF' : '#F2F3F7')) + ';color:' + c, stateStyle: 'font-size:14px;font-weight:700;color:' + c }; });
 
+    /* --- 추천(논술): 학년에 맞는 책과 논제 --- */
+    var kband = (function (g) { g = String(g || ''); if (/중|고/.test(g)) return 'high'; var n = Number(g.replace(/[^0-9]/g, '')); return n >= 1 && n <= 2 ? 'low' : n >= 5 ? 'high' : 'mid'; })(s.meGrade);
+    var KO_BOOKS = {
+      low: [['강아지똥', '권정생', '보잘것없어 보이는 것도 모두 쓸모가 있다'], ['알사탕', '백희나', '다른 사람의 마음속 말을 들을 수 있으면 좋다'], ['돼지책', '앤서니 브라운', '집안일은 가족 모두가 나눠서 해야 한다'], ['무지개 물고기', '마르쿠스 피스터', '내가 아끼는 것도 친구에게 나눠 줘야 한다'], ['종이 봉지 공주', '로버트 먼치', '공주는 왕자와 결혼하지 않아도 된다'], ['팥죽 할멈과 호랑이', '옛이야기', '힘이 약해도 힘을 모으면 이길 수 있다']],
+      mid: [['만복이네 떡집', '김리리', '나쁜 말버릇은 스스로 고칠 수 있다'], ['나쁜 어린이 표', '황선미', '잘못한 어린이에게 벌점 표를 주는 것은 옳다'], ['흥부와 놀부', '옛이야기', '흥부는 놀부를 용서해야 한다'], ['샬롯의 거미줄', 'E. B. 화이트', '친구를 위해서라면 큰 희생도 할 수 있어야 한다'], ['잘못 뽑은 반장', '이은재', '반장은 공부를 잘하는 친구가 해야 한다'], ['책 먹는 여우', '프란치스카 비어만', '책은 많이 읽을수록 좋다']],
+      high: [['마당을 나온 암탉', '황선미', '잎싹이 마당을 나온 것은 옳은 선택이었다'], ['긴긴밤', '루리', '혼자 살아남는 것보다 함께하는 것이 더 중요하다'], ['몽실 언니', '권정생', '어려운 때일수록 가족을 먼저 챙겨야 한다'], ['푸른 사자 와니니', '이현', '무리에 도움이 되지 않으면 떠나야 한다'], ['어린 왕자', '생텍쥐페리', '어른들은 정말 중요한 것을 보지 못한다'], ['자전거 도둑', '박완서', '수남이가 자전거를 들고 도망친 것은 잘못이다']]
+    };
+    var doneTitles = {}; if (koSel) mySessions.forEach(function (x) { doneTitles[String(x.title || '').replace(/\s/g, '')] = 1; });
+    var kbooks = KO_BOOKS[kband].map(function (b) { return { title: b[0], author: b[1], issue: b[2], done: !!doneTitles[b[0].replace(/\s/g, '')],
+      debate: function () { self.koFromTitle(b[0], 'debate', b[2]); }, think: function () { self.koFromTitle(b[0], 'think', ''); } }; });
+    var kdone = kbooks.filter(function (b) { return b.done; }).length;
+    var kp = { band: { low: '초등 1~2학년', mid: '초등 3~4학년', high: '초등 5~6학년' }[kband] + ' 추천', doneNote: kdone + '/' + kbooks.length + '권 토론', books: kbooks };
+    // 과목에 따라 달라지는 문구
+    var L = {
+      avgUnit: repKo ? '어절' : '단어', fixTab: repKo ? '다듬기' : '교정', fixCount: repKo ? '다듬은 표현' : '고친 표현', fixHead: repKo ? '이렇게 말하면 더 좋아요' : '표현 교정', fixWhere: repKo ? '다듬기 탭에서 확인' : '교정 탭에서 확인',
+      nextTip: repKo ? '다음 토론 팁' : '다음 북토킹 팁',
+      rankTitle: koSel ? '토론 성장 기록' : '리딩 성장 기록', readKing: koSel ? '토론왕' : '다독왕',
+      milesNote: koSel ? '토론을 마칠 때마다 클럽 배지에 가까워져요. 지금까지 ' + (koSel ? mySessions.length : 0) + '회!' : '완독한 책이 쌓이면 클럽 배지를 받아요. 지금까지 ' + (32 + mySessions.length) + '권!',
+      statBooks: koSel ? '토론한 횟수' : '읽은 책', statBooksUnit: koSel ? '회' : '권', statVocab: koSel ? '지금까지 쓴 낱말' : '지금까지 쓴 어휘', statWords: koSel ? '쓴 낱말' : '쓴 단어',
+      goalRate: koSel ? '토론 표현 사용률' : '목표 표현 성공률',
+      planBadge: koSel ? '논술' : 'Lv.3', planCard: koSel ? '추천 책 토론 ' + kdone + '/' + kbooks.length : '중급 리더 · 2주 플랜 5/14'
+    };
+
     /* --- 랭킹 (샘플) --- */
     var kidsRead = [['지호', '초5 · Lv.4', '9권'], ['하린', '초5 · Lv.3', '8권'], ['도윤', '초4 · Lv.3', '7권'], ['서준', '초5 · Lv.2', '6권'], ['민서', '초6 · Lv.4', '6권'], ['예린', '초5 · Lv.3', '5권']];
     var kidsDays = [['하린', '초5 · Lv.3', '8일'], ['서준', '초5 · Lv.2', '8일'], ['지호', '초5 · Lv.4', '7일'], ['유나', '초4 · Lv.2', '7일'], ['도윤', '초4 · Lv.3', '6일'], ['시우', '초5 · Lv.3', '6일']];
+    if (koSel) {
+      kidsRead = [['하린', '초5', '토론 9회'], ['지호', '초5', '토론 8회'], ['민서', '초6', '토론 7회'], ['도윤', '초4', '토론 6회'], ['서준', '초5', '토론 6회'], ['예린', '초5', '토론 5회']];
+      kidsDays = [['서준', '초5', '8일'], ['하린', '초5', '8일'], ['유나', '초4', '7일'], ['지호', '초5', '7일'], ['시우', '초5', '6일'], ['도윤', '초4', '6일']];
+    }
     var list = s.kind === 'read' ? kidsRead : kidsDays;
     if (s.same) list = list.filter(function (k2) { return k2[1].indexOf('초5') === 0; });
     var avatarC = [G, B, '#3B6BEB', '#244CC0', '#3B6BEB', '#2C58D0'], medal = ['#D99A06', '#7D8790', '#B0652A'];
     var board = list.map(function (k2, i) { return { rank: i + 1, name: k2[0], meta: k2[1], score: k2[2], init: k2[0].charAt(0), rankStyle: 'width:28px;height:28px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;' + (i < 3 ? 'background:' + medal[i] + ';color:#FFF' : 'color:#6B7080'), avatar: 'width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#FFF;background:' + avatarC[i % 6] }; });
-    var totalBooks = 32 + s.sessions.length;
-    var miles = [10, 30, 50, 100, 200].map(function (n) { var got = totalBooks >= n; var p = Math.min(100, Math.round(totalBooks / n * 100)); return { n: n, name: n + '권 클럽', state: got ? '달성!' : (totalBooks + '/' + n + '권'), badge: 'width:52px;height:52px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;' + (got ? 'background:' + O + ';color:#FFF' : 'background:#F2F3F7;color:#767676;border:2px dashed #C8CCD8'), bar: 'display:block;height:100%;border-radius:4px;width:' + p + '%;background:' + (got ? O : G) }; });
+    var totalBooks = koSel ? mySessions.length : 32 + mySessions.length;
+    var miles = (koSel ? [5, 10, 30, 50, 100] : [10, 30, 50, 100, 200]).map(function (n) { var got = totalBooks >= n; var p = Math.min(100, Math.round(totalBooks / n * 100)); return { n: n, name: koSel ? '토론 ' + n + '회 클럽' : n + '권 클럽', state: got ? '달성!' : (totalBooks + '/' + n + (koSel ? '회' : '권')), badge: 'width:52px;height:52px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;' + (got ? 'background:' + O + ';color:#FFF' : 'background:#F2F3F7;color:#767676;border:2px dashed #C8CCD8'), bar: 'display:block;height:100%;border-radius:4px;width:' + p + '%;background:' + (got ? O : G) }; });
+    var hallKo = [{ month: '2026년 11월', reader: '하린', books: '토론 21회', steady: '서준', days: '26일 출석' }, { month: '2026년 10월', reader: '민서', books: '토론 17회', steady: '하린', days: '25일 출석' }];
     var hall = [{ month: '2026년 10월', reader: '지호', books: '완독 18권', steady: '하린', days: '27일 출석' }, { month: '2026년 9월', reader: '민서', books: '완독 15권', steady: '서준', days: '25일 출석' }, { month: '2026년 8월', reader: '하린', books: '완독 14권', steady: '하린', days: '24일 출석' }];
 
     var host = window.BookTalk.host;
@@ -2066,7 +2157,9 @@ class Component extends DCLogic {
       talkTip: koTalk ? '정답은 없어요 · 내 생각을 이유와 함께 말해 봐요' : '모르는 단어는 눌러 봐 · 한국어로 말해도 괜찮아!', typedPh: koTalk ? '말 대신 써도 돼요' : '말 대신 써도 돼요',
       isHome: s.screen === 'home', isConfirm: s.screen === 'confirm', isTalk: s.screen === 'talk',
       isDone: s.screen === 'done', isReport: s.screen === 'report', isStats: s.screen === 'stats', isShelf: s.screen === 'shelf',
-      isReview: s.screen === 'review', isPlan: s.screen === 'plan', isRank: s.screen === 'rank',
+      isReview: s.screen === 'review', isPlan: s.screen === 'plan' && !koSel, isPlanKo: s.screen === 'plan' && koSel, isRank: s.screen === 'rank',
+      L: L, kp: kp, planCardBar: 'width:' + (koSel ? Math.round(kdone / kbooks.length * 100) : 36) + '%;height:100%;background:' + (koSel ? '#14886C' : '#3B6BEB') + ';display:block',
+      goReportTab: function () { self.setState({ screen: 'report', current: mySessions[0] || null, rtab: 'sum', reportBusy: false, review: 0, err: '' }); },
       isPick: s.screen === 'pick', isMe: s.screen === 'me', isFree: s.screen === 'free', isFreeTalk: s.source === 'free' && (s.screen === 'talk' || s.screen === 'done'),
       goMe: function () { self.checkSvc(); self.setState({ screen: 'me', meGrade: host.child.grade, meName: host.child.name, meSaved: false, clearAsk: false }); },
       recheckSvc: function () { self.checkSvc(); },
@@ -2172,7 +2265,7 @@ class Component extends DCLogic {
       })(),
       tabBarStyle: 'flex:none;height:80px;padding-bottom:14px;background:#FFFFFF;border-top:1px solid #E6E8EF;display:grid;grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr))',
       hasPlan: host.features.plan, hasRank: host.features.rank,
-      childName: host.child.name, childMeta: host.child.grade + ' · Lv.' + s.level, childInit: host.child.name.charAt(0),
+      childName: host.child.name, childMeta: koSel ? host.child.grade : host.child.grade + ' · Lv.' + s.level, childInit: host.child.name.charAt(0),
       appName: host.appName, tutorName: host.tutorName,
       goHome: go('home'), goConfirm: go('confirm'), goTalk: go('talk'), goReport: go('report'), goStats: go('stats'), goShelf: go('shelf'),
       goReview: go('review'), goPlan: go('plan'), goRank: go('rank'),
@@ -2282,7 +2375,7 @@ class Component extends DCLogic {
       recent: books.slice(0, 4), shelf: books, shelfCount: totalBooks,
       week1: days.slice(0, 7), week2: days.slice(7), plan: plan,
 
-      bars: bars, skills: skills, periodName: periodName, statsNote: hasReal ? '내 북토킹 기록으로 계산했어요' : '아직 기록이 없어 샘플 데이터를 보여 줘요',
+      bars: bars, skills: skills, periodName: periodName, statsNote: hasReal ? (koSel ? '내 논술 토론 기록으로 계산했어요' : '내 북토킹 기록으로 계산했어요') : (koSel ? '아직 논술 토론 기록이 없어 샘플 데이터를 보여 줘요' : '아직 기록이 없어 샘플 데이터를 보여 줘요'), koReasons: koReasons, koEssays: koEssays,
       trend: periodName + ' 말한 문장 ' + vals.reduce(function (n, v) { return n + v; }, 0) + '개',
       books: agg.books, minutes: agg.minutes, newWords: agg.newWords, vocab: agg.vocab,
       srcList: srcList, goalRate: goalRate,
@@ -2296,9 +2389,9 @@ class Component extends DCLogic {
       toggleSame: function () { self.setState({ same: !s.same }); },
       sameTrack: 'width:40px;height:24px;border-radius:12px;padding:3px;display:flex;background:' + (s.same ? G : '#C8CCD8') + ';justify-content:' + (s.same ? 'flex-end' : 'flex-start'),
       sameKnob: 'width:18px;height:18px;border-radius:50%;background:#FFF;display:block',
-      boardDesc: s.kind === 'read' ? '11월 완독한 책 수' : '11월 북토킹한 날 수',
-      myRank: s.kind === 'read' ? '7' : '9', myScore: s.kind === 'read' ? '5권' : '5일',
-      board: board, miles: miles, hall: hall, totalBooks: totalBooks
+      boardDesc: s.kind === 'read' ? (koSel ? '이번 달 토론한 횟수' : '11월 완독한 책 수') : (koSel ? '이번 달 토론한 날 수' : '11월 북토킹한 날 수'),
+      myRank: s.kind === 'read' ? '7' : '9', myScore: s.kind === 'read' ? (koSel ? '토론 5회' : '5권') : '5일',
+      board: board, miles: miles, hall: koSel ? hallKo : hall, totalBooks: totalBooks
     };
   }
 }
