@@ -51,6 +51,12 @@ const SCHEMA = {
   planKo: obj({ title: S.str, topic: S.str, issue: S.str, goals: WORDS, words: WORDS,
     questions: { type: 'array', items: obj({ stage: S.str, teach: S.str, q: S.str, hint: S.str }) } }),
   tipKo: obj({ tip: S.str }),
+  essayRead: obj({ ok: S.bool, reason: S.str, text: S.str }),
+  essay: obj({ praise: S.str,
+    structure: { type: 'array', items: obj({ part: S.str, ok: S.bool, note: S.str }) },
+    fixes: { type: 'array', items: obj({ from: S.str, why: S.str, how: S.str }) },
+    spelling: { type: 'array', items: obj({ from: S.str, to: S.str }) },
+    better: S.str, next: S.str }),
   word: obj({ ok: S.bool, word: S.str, ipa: S.str, pos: S.str, ko: S.str, example: S.str, exampleKo: S.str }),
   gloss: obj({ ko: S.str }),
   period: obj({ summary: S.str, strengths: { type: 'array', items: S.str }, improve: { type: 'array', items: S.str }, nextPlan: S.str, parentTip: S.str }),
@@ -422,6 +428,57 @@ async function reportKo(body) {
   return parseJson(text);
 }
 
+// 5-ko) 글쓰기: 손으로 쓴 글 사진 → 글자 그대로 옮겨 적기 (고치지 않는다)
+async function essayRead(body) {
+  if (!body.image) throw new Error('이미지가 없어요');
+  const prompt = '사진 속에 아이가 손으로 쓴(또는 인쇄된) 우리말 글을 그대로 옮겨 적어. ' +
+    '맞춤법이나 띄어쓰기가 틀려도 고치지 말고 쓴 그대로. 문단이 바뀌면 줄을 바꿔. 읽을 수 없는 글자는 □로. 제목·이름·날짜 줄은 빼고 본문만. ' +
+    '형식: {"ok":true,"reason":"","text":"옮겨 적은 글"} / 글이 없거나 전혀 읽을 수 없으면 {"ok":false,"reason":"이유(존댓말)","text":""}';
+  const text = await callClaude({ system: '너는 아이가 쓴 글을 정확히 옮겨 적는 도우미야. 반드시 JSON 하나만 출력해.',
+    maxTokens: 6000, model: OPTS.ocrModel, json: SCHEMA.essayRead,
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: body.mediaType || 'image/jpeg', data: body.image } },
+      { type: 'text', text: prompt }] }] });
+  const r = parseJson(text);
+  return { ok: r.ok !== false && !!r.text, reason: String(r.reason || ''), text: String(r.text || '').slice(0, 2500) };
+}
+
+// 6-ko) 첨삭: 고쳐 쓴 글을 대신 주지 않는다. 잘한 점, 구조 점검, 고칠 문장과 이유·방향, 맞춤법만 알려 주고 아이가 직접 고친다.
+const ESSAY_PARTS = {
+  low: '"내 생각", "이유"',
+  mid: '"주장", "이유", "근거(책 내용이나 겪은 일)", "마무리"',
+  high: '"주장", "이유", "근거(책 내용이나 사실)", "반대 의견과 내 답", "마무리"'
+};
+async function essay(body) {
+  const said = String(body.text || '').trim().slice(0, 2500);
+  if (said.length < 10) throw new Error('글이 너무 짧아요. 두 문장 이상 써 주세요.');
+  const band = koBand(body.grade);
+  const prev = String(body.prev || '').trim().slice(0, 2500);
+  const prompt =
+    `아이: ${KO_BANDS[band]}\n` +
+    (body.topic ? `글의 주제(논제): ${String(body.topic).slice(0, 150)}\n` : '') +
+    (body.memo ? `아이가 글을 쓰기 전에 토론에서 한 말: ${String(body.memo).slice(0, 800)}\n` : '') +
+    (prev ? `고쳐 쓰기 전의 글:\n${prev}\n\n고쳐 쓴 글:\n${said}\n` : `아이가 쓴 글:\n${said}\n`) +
+    '\n이 글을 첨삭해. 형식:\n' +
+    '{"praise":"잘한 점 1~2문장. 글 속 표현을 콕 집어서.",' +
+    `"structure":[{"part":"글의 뼈대 이름","ok":들어 있으면 true,"note":"있으면 어디가 그 부분인지, 없으면 무엇을 쓰면 좋을지 한 문장"}] (이 학년은 ${ESSAY_PARTS[band]} 순서대로 하나씩),` +
+    '"fixes":[{"from":"고치면 좋을 문장(글에 있는 그대로)","why":"왜 고치면 좋은지 한 문장","how":"어떻게 고치면 좋을지 방향 한 문장(고쳐 쓴 문장을 대신 써 주지 마)"}] (가장 중요한 것부터 최대 3개, 없으면 빈 배열),' +
+    '"spelling":[{"from":"틀린 낱말이나 띄어쓰기(글에 있는 그대로)","to":"바른 표기"}] (최대 5개, 없으면 빈 배열),' +
+    '"better":"' + (prev ? '고쳐 쓰기 전보다 좋아진 점 한 문장(없으면 빈 문자열)' : '빈 문자열') + '",' +
+    '"next":"다음에 글을 쓸 때 해 볼 한 가지"}\n' +
+    '규칙: 다정한 선생님의 존댓말(해요체), 아이 학년에 맞는 쉬운 말. 칭찬을 먼저. 글을 대신 써 주거나 고쳐 쓴 문장·예시 문단을 주지 마(맞춤법 표기만 예외). ' +
+    '글에 없는 내용을 있다고 하지 마. □는 사진에서 읽지 못한 글자이니 틀렸다고 하지 마. 학년 수준에서 충분하면 무리하게 고칠 곳을 만들지 마.';
+  const r = parseJson(await callClaude({ system: '너는 초등학생 글쓰기를 다정하게 첨삭하는 논술 선생님이야. 반드시 JSON 하나만 출력해.',
+    messages: [{ role: 'user', content: prompt }], maxTokens: 6000, model: OPTS.ocrModel, json: SCHEMA.essay }));   // 첨삭은 맞춤법·논리 판단이 중요해서 더 꼼꼼한 모델을 쓴다
+  return {
+    praise: String(r.praise || '').slice(0, 300),
+    structure: (r.structure || []).slice(0, 5).map((x) => ({ part: String(x.part || '').slice(0, 30), ok: !!x.ok, note: String(x.note || '').slice(0, 200) })),
+    fixes: (r.fixes || []).filter((x) => x && x.from).slice(0, 3).map((x) => ({ from: String(x.from).slice(0, 200), why: String(x.why || '').slice(0, 200), how: String(x.how || '').slice(0, 200) })),
+    spelling: (r.spelling || []).filter((x) => x && x.from && x.to && x.from !== x.to).slice(0, 5).map((x) => ({ from: String(x.from).slice(0, 40), to: String(x.to).slice(0, 40) })),
+    better: prev ? String(r.better || '').slice(0, 200) : '', next: String(r.next || '').slice(0, 200)
+  };
+}
+
 // 3) 대화: 계획표의 '현재 질문'에만 집중해서 답한다
 //    서버가 step(몇 번째 질문)과 off(연속으로 벗어난 횟수)를 관리하고 결과를 돌려준다.
 async function chat(body) {
@@ -761,6 +818,8 @@ async function handleTask(body, options) {
   if (body.task === 'fix') return (ko ? tipKo(String(body.text || ''), String(body.q || ''), body.grade) : fixSentence(String(body.text || ''), String(body.q || ''), body.level)).catch(() => ({ fix: '', why: '' }));
   if (body.task === 'gloss') return { ko: await glossKo(String(body.text || '').slice(0, 600)) };
   if (body.task === 'report') return ko ? reportKo(body) : report(body);
+  if (body.task === 'essayRead') return essayRead(body);
+  if (body.task === 'essay') return essay(body);
   if (body.task === 'period') return period(body);
   throw new Error('알 수 없는 요청이에요');
 }

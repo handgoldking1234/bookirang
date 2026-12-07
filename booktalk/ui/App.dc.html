@@ -85,6 +85,11 @@ button{font-family:inherit;cursor:pointer}
 <b style="font-size: 19px; line-height: 1.4">{{ koIssue }}</b>
 <span style="font-size: 14px; color: #6B7080">책 없이 바로 토론해요 · 매일 바뀌어요</span>
 </button>
+<button onClick="{{ goWrite }}" style="border: 0; background: #F7F5FF; color: #171C35; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 14px; text-align: left">
+<span style="width: 44px; height: 44px; flex: none; border-radius: 14px; background: #7B5CF5; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 800; color: #5B3FD6">글 첨삭 받기</span><b style="font-size: 18px">쓴 글을 찍거나 적어서 올려요</b><span style="font-size: 14px; color: #6B7080">독후감, 주장하는 글, 일기 모두 좋아요</span></span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</button>
 <form onSubmit="{{ goKoTitle }}" style="background: #EAF7F3; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <label for="koTitleBox" style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 800; color: #14886C">책 제목으로 시작</span><b style="font-size: 18px">읽은 책 제목을 적어 주세요</b></label>
 <div style="display: flex; gap: 8px">
@@ -660,6 +665,7 @@ button{font-family:inherit;cursor:pointer}
 </div>
 <span style="font-size: 16px; color: #D6E4FF">{{ doneNote }}</span>
 <sc-if value="{{ mailNote }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 15px; color: #FFFFFF; background: rgba(255,255,255,.16); border-radius: 999px; padding: 6px 14px">✉️ {{ mailNote }}</span></sc-if>
+<sc-if value="{{ canWriteAfter }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goWriteAfter }}" style="width: 100%; border: 0; min-height: 56px; border-radius: 999px; background: #171C35; color: #FFFFFF; font-size: 19px; font-weight: 800">오늘 생각을 글로 써서 첨삭 받기</button></sc-if>
 <button onClick="{{ goReport }}" style="width: 100%; border: 0; min-height: 56px; border-radius: 999px; background: #FFFFFF; color: #3B6BEB; font-size: 19px; font-weight: 800">리포트 보기</button>
 <sc-if value="{{ isFreeTalk }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goFree }}" style="width: 100%; border: 2px solid rgba(255,255,255,.7); background: none; min-height: 52px; border-radius: 999px; color: #FFFFFF; font-size: 17px; font-weight: 800">다른 주제로 또 이야기하기</button></sc-if>
 <button onClick="{{ goHome }}" style="border: 0; background: none; color: #FFFFFF; font-size: 17px; font-weight: 700; min-height: 44px">홈으로</button>
@@ -703,6 +709,15 @@ button{font-family:inherit;cursor:pointer}
 
 <sc-if value="{{ rSum }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ rp.hasEssay }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #BFE5DA; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<b style="font-size: 17px; color: #14886C">내가 쓴 글 · 첨삭</b>
+<span style="font-size: 16px; line-height: 1.75; color: #171C35; white-space: pre-wrap; background: #F2F3F7; border-radius: 12px; padding: 12px">{{ rp.essayText }}</span>
+<span style="font-size: 15px; line-height: 1.6; color: #2F3445"><b>잘한 점</b> {{ rp.essayPraise }}</span>
+<sc-for list="{{ rp.essayFixes }}" as="x" hint-placeholder-count="1"><span style="font-size: 15px; line-height: 1.6; color: #2F3445"><b>고쳐 볼 문장</b> "{{ x.from }}" → {{ x.how }}</span></sc-for>
+<sc-if value="{{ rp.essayNext }}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; line-height: 1.6; color: #2F3445"><b>다음에 해 볼 것</b> {{ rp.essayNext }}</span></sc-if>
+</div>
+</sc-if>
 <div style="background: #3B6BEB; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">내가 말한 비율</b><b style="font-size: 26px">{{ rp.ratio }}%</b></div>
 <div style="height: 10px; border-radius: 5px; background: rgba(255,255,255,0.25); overflow: hidden"><div style="{{ rp.ratioStyle }}"></div></div>
@@ -993,6 +1008,53 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </sc-if>
 
+<!-- ===== WRITE (글쓰기·첨삭) ===== -->
+<sc-if value="{{ isWrite }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; min-height: 0">
+<div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #E6E8EF">
+<button aria-label="닫기" onClick="{{ wr.close }}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F2F3F7; color: #171C35; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+<b style="font-size: 19px; flex: 1">{{ wr.title }}</b>
+</div>
+<div class="scroll" style="flex: 1; overflow-y: auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ wr.editing }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ wr.fixedTopic }}" hint-placeholder-val="{{ false }}"><div style="background: #EAF7F3; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 800; color: #14886C">오늘 쓸 글</span><b style="font-size: 17px; line-height: 1.45">{{ wr.topic }}</b></div></sc-if>
+<sc-if value="{{ wr.freeTopic }}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 700; color: #2F3445">무엇에 대해 쓴 글인가요? (안 적어도 돼요)</span><input id="essayTopic" type="text" autocomplete="off" value="{{ wr.topic }}" placeholder="예: 숙제는 없어져야 한다" style="min-height: 48px; border: 1px solid #E6E8EF; border-radius: 14px; padding: 0 14px; font-size: 17px; font-family: inherit"></label></sc-if>
+<sc-if value="{{ wr.hasMemo }}" hint-placeholder-val="{{ false }}"><div style="background: #F7F5FF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 800; color: #5B3FD6">토론에서 내가 한 말 · 보면서 써 봐요</span><sc-for list="{{ wr.memo }}" as="t" hint-placeholder-count="2"><span style="font-size: 15px; line-height: 1.5; color: #2F3445">· {{ t.text }}</span></sc-for></div></sc-if>
+<label for="essayBox" style="font-size: 15px; font-weight: 700; color: #2F3445">{{ wr.guide }}</label>
+<textarea id="essayBox" rows="9" placeholder="여기에 글을 써요. 공책에 쓴 글은 아래에서 사진으로 올려요." style="width: 100%; font-size: 17px; line-height: 1.7; color: #171C35; font-family: 'Noto Sans KR', sans-serif; background: #FFFFFF; border: 1px solid #E6E8EF; border-radius: 14px; padding: 14px; resize: vertical">{{ wr.text }}</textarea>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label style="flex: 1; min-width: 130px; min-height: 48px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BFE5DA; color: #14886C; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>쓴 글 찍기<input type="file" accept="image/*" capture="environment" onChange="{{ wr.onPhoto }}" style="display: none"></label>
+<label style="flex: 1; min-width: 130px; min-height: 48px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BFE5DA; color: #14886C; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">사진 고르기<input type="file" accept="image/*" multiple onChange="{{ wr.onPhoto }}" style="display: none"></label>
+</div>
+<sc-if value="{{ wr.reading }}" hint-placeholder-val="{{ false }}"><span role="status" style="display: flex; align-items: center; gap: 8px; font-size: 16px; color: #6B7080"><span style="width: 18px; height: 18px; border-radius: 50%; border: 3px solid #E6E8EF; border-top-color: #14886C; animation: spin .8s linear infinite"></span>사진에서 글을 읽고 있어요…</span></sc-if>
+<sc-if value="{{ wr.note }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 15px; line-height: 1.5; color: #14886C; font-weight: 700">{{ wr.note }}</span></sc-if>
+<sc-if value="{{ wr.err }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FFF1F2; color: #B42318; border-radius: 14px; padding: 10px 12px; font-size: 15px">{{ wr.err }}</div></sc-if>
+<sc-if value="{{ wr.busy }}" hint-placeholder-val="{{ false }}"><span role="status" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; color: #6B7080; min-height: 56px"><span style="width: 18px; height: 18px; border-radius: 50%; border: 3px solid #E6E8EF; border-top-color: #14886C; animation: spin .8s linear infinite"></span>{{ tutorName }}가 글을 읽고 있어요…</span></sc-if>
+<sc-if value="{{ wr.canSubmit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ wr.submit }}" style="border: 0; min-height: 56px; border-radius: 999px; background: #14886C; color: #FFF; font-size: 19px; font-weight: 800">첨삭 받기</button></sc-if>
+</sc-if>
+<sc-if value="{{ wr.done }}" hint-placeholder-val="{{ false }}">
+<div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 800; color: #6B7080">내가 쓴 글</span><span style="font-size: 16px; line-height: 1.75; color: #171C35; white-space: pre-wrap">{{ wr.text }}</span></div>
+<sc-if value="{{ wr.better }}" hint-placeholder-val="{{ false }}"><div style="background: #FFF4E0; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px; color: #B26A00">고쳐 쓰니 좋아졌어요</b><span style="font-size: 16px; line-height: 1.6; color: #2F3445">{{ wr.better }}</span></div></sc-if>
+<div style="background: #EAF7F3; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px; color: #14886C">잘한 점</b><span style="font-size: 16px; line-height: 1.6; color: #2F3445">{{ wr.praise }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">글의 뼈대 살펴보기</b>
+<sc-for list="{{ wr.structure }}" as="p" hint-placeholder-count="3"><div style="display: flex; gap: 10px; align-items: flex-start; border: 1px solid #E6E8EF; border-radius: 14px; padding: 10px 12px"><span style="{{ p.mark }}">{{ p.sign }}</span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">{{ p.part }}</b><span style="font-size: 15px; line-height: 1.55; color: #4A4F60">{{ p.note }}</span></span></div></sc-for>
+</div>
+<sc-if value="{{ wr.hasFixes }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">이 문장을 고쳐 볼까요?</b>
+<sc-for list="{{ wr.fixes }}" as="x" hint-placeholder-count="2"><div style="border: 1px solid #E6E8EF; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 16px; line-height: 1.55; background: #FFF7E0; border-radius: 8px; padding: 6px 8px; color: #171C35">{{ x.from }}</span><span style="font-size: 15px; line-height: 1.55; color: #4A4F60">{{ x.why }}</span><span style="font-size: 15px; line-height: 1.55; color: #14886C; font-weight: 700">→ {{ x.how }}</span></div></sc-for>
+</div></sc-if>
+<sc-if value="{{ wr.hasSpell }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">맞춤법 · 띄어쓰기</b>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wr.spelling }}" as="w" hint-placeholder-count="2"><span style="border: 1px solid #E6E8EF; border-radius: 999px; padding: 6px 12px; font-size: 15px"><span style="color: #B42318; text-decoration: line-through">{{ w.from }}</span> → <b style="color: #14886C">{{ w.to }}</b></span></sc-for></div>
+</div></sc-if>
+<sc-if value="{{ wr.next }}" hint-placeholder-val="{{ false }}"><div style="background: #F7F5FF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px; color: #5B3FD6">다음에 해 볼 것</b><span style="font-size: 16px; line-height: 1.6; color: #2F3445">{{ wr.next }}</span></div></sc-if>
+<div style="display: flex; gap: 10px">
+<button onClick="{{ wr.rewrite }}" style="flex: 1; border: 0; min-height: 56px; border-radius: 999px; background: #EAF7F3; color: #14886C; font-size: 18px; font-weight: 800">고쳐 쓰기</button>
+<button onClick="{{ wr.finish }}" style="flex: 1; border: 0; min-height: 56px; border-radius: 999px; background: #14886C; color: #FFF; font-size: 18px; font-weight: 800">마치기</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
 <!-- ===== WORDS (단어장·복습) ===== -->
 <sc-if value="{{ isWords }}" hint-placeholder-val="{{ false }}">
 <div style="flex: 1; display: flex; flex-direction: column; min-height: 0">
@@ -1110,7 +1172,8 @@ class Component extends DCLogic {
       showKo: (function () { try { return localStorage.getItem('booktalk.ko') === '1'; } catch (e) { return false; } })(),
       koOpen: {},
       subject: (function () { try { return localStorage.getItem('booktalk.subject') === 'ko' ? 'ko' : 'en'; } catch (e) { return 'en'; } })(),   // 홈에서 고른 과목: en 영어 북토킹 / ko 우리말 논술 토론
-      talkSubject: 'en', koMode: 'think',   // 지금 하는 대화의 과목과 토론 형태
+      talkSubject: 'en', koMode: 'think', essay: null,   // essay: 글쓰기·첨삭 화면 상태
+        // 지금 하는 대화의 과목과 토론 형태
       ws: null, wq: null, wv: 0,   // 단어 카드 / 단어 복습 / 단어장 바뀜 표시
       meGrade: BT.host.child.grade, meSaved: false, clearAsk: false,
       parent: BT.parent ? BT.parent.get() : { email: '', each: true, periods: true, sent: {} }, parentNote: '', mailNote: '', mailBusy: false, histFilter: 'all',
@@ -1158,6 +1221,88 @@ class Component extends DCLogic {
       thinking: false, hint: false, stage: '책 올리기', fb: -1, startedAt: 0, reading: false
     });
     this.say("Hi! Show me the book you read today.");
+  }
+
+/* ---------- 글쓰기·첨삭 ---------- */
+  // from: 'talk'(토론을 마친 뒤 그 생각을 글로) | 'home'(써 둔 글을 찍거나 적어서 올리기)
+  openWrite(from) {
+    var st = this.state, topic = '', memo = [];
+    if (from === 'talk') {
+      var lp = st.lessonPlan || {}, a = st.analysis || {};
+      topic = lp.issue ? '"' + lp.issue + '"에 대한 내 생각' : '"' + (a.title || lp.title || '') + '"을(를) 읽고 든 내 생각';
+      memo = st.messages.filter(function (m) { return !m.kind && m.role === 'kid'; }).map(function (m) { return String(m.text || '').slice(0, 120); }).slice(-6);
+    }
+    window.BookTalk.voice.stop();
+    this.setState({ screen: 'write', essay: { from: from, topic: topic, memo: memo, text: '', prev: '', busy: false, reading: false, fb: null, note: '', err: '', sessionId: from === 'talk' && st.current ? st.current.id : 0 } });
+  }
+  // 글 칸에 적은 것을 상태에 옮겨 둔다 (화면을 다시 그려도 쓴 글이 사라지지 않게)
+  essayPatch(o) {
+    var e = this.state.essay; if (!e) return;
+    var box = document.getElementById('essayBox'), tp = document.getElementById('essayTopic');
+    var cur = Object.assign({}, e, box ? { text: box.value } : {}, tp ? { topic: tp.value } : {}, o || {});
+    this.setState({ essay: cur });
+    if (o && o.text != null) setTimeout(function () { var b = document.getElementById('essayBox'); if (b && b.value !== o.text) b.value = o.text; }, 0);
+  }
+  // 손으로 쓴 글 사진 → 글자로 옮겨 글 칸에 넣는다 (아이가 확인하고 고칠 수 있다)
+  essayPhoto(e) {
+    var self = this;
+    var files = Array.prototype.slice.call((e.target && e.target.files) || []).slice(0, 3);
+    if (!files.length || !this.state.essay || this.state.essay.reading) return;
+    if (e.target) try { e.target.value = ''; } catch (er) {}
+    this.essayPatch({ reading: true, err: '', note: '' });
+    var got = [], reason = '', step = Promise.resolve();
+    files.forEach(function (file) {
+      step = step.then(function () { return self.shrink(file); })
+        .then(function (b64) { return self.api({ task: 'essayRead', image: b64, mediaType: 'image/jpeg' }); })
+        .then(function (r) { if (r.ok && r.text) got.push(r.text); else reason = r.reason || reason; });
+    });
+    step.then(function () {
+      if (!self.state.essay) return;
+      if (!got.length) { self.essayPatch({ reading: false, err: (reason || '글을 읽지 못했어요.') + ' 글자가 잘 보이게 다시 찍어 주세요.' }); return; }
+      var before = (self.state.essay.text || '').trim();
+      self.essayPatch({ reading: false, text: (before ? before + '\n' : '') + got.join('\n'), note: '사진에서 읽은 글이에요. 틀리게 읽은 글자가 있으면 고친 다음 「첨삭 받기」를 눌러 주세요.' });
+    }).catch(function (er) { if (self.state.essay) self.essayPatch({ reading: false, err: '사진을 읽지 못했어요: ' + er.message }); });
+  }
+  essaySubmit() {
+    var self = this;
+    this.essayPatch({ err: '', note: '' });
+    var e = this.state.essay, text = (e.text || '').trim();
+    if (e.busy || e.reading) return;
+    if (text.length < 10) { this.essayPatch({ err: '글을 두 문장 이상 써 주세요. 공책에 쓴 글은 사진으로 올려도 돼요.' }); return; }
+    this.essayPatch({ busy: true });
+    this.api({ task: 'essay', text: text, topic: e.topic || '', grade: this.state.meGrade, memo: (e.memo || []).join(' / '), prev: e.prev || '' })
+      .then(function (fb) {
+        if (!self.state.essay) return;
+        self.setState({ essay: Object.assign({}, self.state.essay, { busy: false, fb: fb, text: text }) });
+        self.essaySave(text, fb);
+      })
+      .catch(function (er) { if (self.state.essay) self.essayPatch({ busy: false, err: '첨삭을 받지 못했어요: ' + er.message }); });
+  }
+  // 첨삭 결과 저장: 토론 뒤에 쓴 글은 그 대화 기록에 붙이고, 따로 올린 글은 글 모음에 넣는다
+  essaySave(text, fb) {
+    var e = this.state.essay, rec = { text: text, topic: e.topic || '', fb: fb, date: new Date().toISOString().slice(0, 10) };
+    var cur = this.state.current;
+    if (e.from === 'talk' && cur && cur.id === e.sessionId) {
+      var c = Object.assign({}, cur, { essay: rec });
+      this.setState({ current: c });
+      this.saveSession(c);
+      return;
+    }
+    try {
+      var key = 'booktalk.' + window.BookTalk.host.child.id + '.essays';
+      var list = JSON.parse(localStorage.getItem(key) || '[]');
+      if (e.savedAt != null && list[0] && list[0].at === e.savedAt) list[0] = Object.assign(rec, { at: e.savedAt });
+      else { rec.at = Date.now(); list.unshift(rec); this.state.essay.savedAt = rec.at; }
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
+    } catch (er) {}
+  }
+  essayRewrite() {
+    var e = this.state.essay;
+    this.setState({ essay: Object.assign({}, e, { fb: null, prev: e.prev || e.text, note: '첨삭을 떠올리며 글을 고쳐 보세요. 다 고치면 다시 「첨삭 받기」를 눌러요.', err: '' }) });
+  }
+  closeWrite() {
+    var e = this.state.essay;
+    this.setState({ essay: null, screen: e && e.from === 'talk' ? 'done' : 'home' });
   }
 
 /* ---------- 우리말 논술 북토론 ---------- */
@@ -1772,7 +1917,9 @@ class Component extends DCLogic {
         goalScore: (cur.goals || []).filter(function (g) { return g.used; }).length + '/' + (cur.goals || []).length,
         goals: (cur.goals || []).map(function (g) { return { en: g.en, mark: g.used ? '✓' : '·', state: g.used ? '썼어요' : '다음에 써 보기', badge: 'width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;' + (g.used ? 'background:' + G + ';color:#FFF' : 'background:#EDF3FF;color:#2C58D0') }; }),
         sourceNote: (SRC[cur.source] || '북토킹') + (cur.koreanTurns ? ' · 한국어로 말한 뒤 영어로 바꿔 본 문장 ' + cur.koreanTurns + '개' : ''),
-        kindLabel: (SRC[cur.source] || '북토킹'), talk: talkView(cur.talk), noTalk: !(cur.talk && cur.talk.length)
+        kindLabel: (SRC[cur.source] || '북토킹'), talk: talkView(cur.talk), noTalk: !(cur.talk && cur.talk.length),
+        hasEssay: !!(cur.essay && cur.essay.text), essayText: cur.essay ? cur.essay.text : '', essayPraise: cur.essay && cur.essay.fb ? cur.essay.fb.praise : '',
+        essayFixes: cur.essay && cur.essay.fb ? (cur.essay.fb.fixes || []) : [], essayNext: cur.essay && cur.essay.fb ? (cur.essay.fb.next || '') : ''
       };
     } else {
       rp = {
@@ -1845,6 +1992,29 @@ class Component extends DCLogic {
     var st0 = (s.current && s.current.stats) || { sentences: 0, unique: 0, minutes: 0 };
 
     return {
+      isWrite: s.screen === 'write' && !!s.essay,
+      goWrite: function () { self.openWrite('home'); },
+      canWriteAfter: s.screen === 'done' && s.talkSubject === 'ko' && !(s.current && s.current.essay), goWriteAfter: function () { self.openWrite('talk'); },
+      wr: (function () {
+        var e = s.essay; if (!e) return {};
+        var fb = e.fb, band = (function (g) { g = String(g || ''); if (/중|고/.test(g)) return 'high'; var n = Number(g.replace(/[^0-9]/g, '')); return n >= 1 && n <= 2 ? 'low' : n >= 5 ? 'high' : 'mid'; })(s.meGrade);
+        var guide = { low: '2~3문장으로 써 봐요 · 내 생각 → 이유', mid: '4~6문장으로 써 봐요 · 주장 → 이유 → 근거 → 마무리', high: '7~10문장으로 써 봐요 · 주장 → 이유 → 근거 → 반대 의견과 내 답 → 마무리' }[band];
+        var o = {
+          title: fb ? '첨삭 결과' : '글쓰기 · 첨삭', editing: !fb, done: !!fb,
+          fixedTopic: e.from === 'talk' && !!e.topic, freeTopic: e.from !== 'talk', topic: e.topic || '',
+          hasMemo: (e.memo || []).length > 0, memo: (e.memo || []).map(function (t) { return { text: t }; }),
+          guide: guide, text: e.text || '', reading: e.reading, busy: e.busy, canSubmit: !e.busy && !e.reading, note: e.note, err: e.err,
+          onPhoto: function (ev) { self.essayPhoto(ev); }, submit: function () { self.essaySubmit(); },
+          close: function () { self.closeWrite(); }, rewrite: function () { self.essayRewrite(); }, finish: function () { self.closeWrite(); }
+        };
+        if (fb) Object.assign(o, {
+          praise: fb.praise, better: fb.better || '', next: fb.next || '',
+          structure: (fb.structure || []).map(function (p) { return { part: p.part, note: p.note, sign: p.ok ? '✓' : '△',
+            mark: 'flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;' + (p.ok ? 'background:#DDF3EC;color:#14886C' : 'background:#FFF1D6;color:#B26A00') }; }),
+          fixes: fb.fixes || [], hasFixes: (fb.fixes || []).length > 0, spelling: fb.spelling || [], hasSpell: (fb.spelling || []).length > 0
+        });
+        return o;
+      })(),
       isKoSubj: s.subject === 'ko', isEnSubj: s.subject !== 'ko', subjEnAria: s.subject !== 'ko' ? 'true' : 'false', subjKoAria: s.subject === 'ko' ? 'true' : 'false',
       subjEnStyle: tabStyle(s.subject !== 'ko', '#3B6BEB'), subjKoStyle: tabStyle(s.subject === 'ko', '#14886C'),
       pickEn: function () { self.setSubject('en'); }, pickKo: function () { self.setSubject('ko'); },
