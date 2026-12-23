@@ -1095,6 +1095,9 @@ body{display:block;background:#FFFFFF !important}
 <sc-if value="{{ wr.err }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FFF1F2; color: #B42318; border-radius: 14px; padding: 10px 12px; font-size: 15px">{{ wr.err }}</div></sc-if>
 <sc-if value="{{ wr.busy }}" hint-placeholder-val="{{ false }}"><span role="status" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; color: #6B7080; min-height: 56px"><span style="width: 18px; height: 18px; border-radius: 50%; border: 3px solid #E6E8EF; border-top-color: #14886C; animation: spin .8s linear infinite"></span>{{ tutorName }}가 글을 읽고 있어요…</span></sc-if>
 <sc-if value="{{ wr.canSubmit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ wr.submit }}" style="border: 0; min-height: 56px; border-radius: 999px; background: #14886C; color: #FFF; font-size: 19px; font-weight: 800">첨삭 받기</button></sc-if>
+<sc-if value="{{ wr.hasPast }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px"><b style="font-size: 17px">내 글 모음</b>
+<sc-for list="{{ wr.past }}" as="g" hint-placeholder-count="2"><button onClick="{{ g.open }}" style="border: 1px solid #E6E8EF; background: #FFFFFF; border-radius: 14px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; font-family: inherit; color: #171C35"><span style="font-size: 13px; color: #6B7080">{{ g.date }} · {{ g.topic }}</span><span style="font-size: 15px; line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{ g.head }}</span></button></sc-for>
+</div></sc-if>
 </sc-if>
 <sc-if value="{{ wr.done }}" hint-placeholder-val="{{ false }}">
 <div style="background: #F2F3F7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 800; color: #6B7080">내가 쓴 글</span><span style="font-size: 16px; line-height: 1.75; color: #171C35; white-space: pre-wrap">{{ wr.text }}</span></div>
@@ -1109,6 +1112,7 @@ body{display:block;background:#FFFFFF !important}
 <sc-if value="{{ wr.hasSpell }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><b style="font-size: 17px">맞춤법 · 띄어쓰기</b>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ wr.spelling }}" as="w" hint-placeholder-count="2"><span style="border: 1px solid #E6E8EF; border-radius: 999px; padding: 6px 12px; font-size: 15px"><span style="color: #B42318; text-decoration: line-through">{{ w.from }}</span> → <b style="color: #14886C">{{ w.to }}</b></span></sc-for></div>
 </div></sc-if>
+<sc-if value="{{ wr.mailNote }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size: 14px; color: #6B7080; text-align: center">{{ wr.mailNote }}</span></sc-if>
 <sc-if value="{{ wr.next }}" hint-placeholder-val="{{ false }}"><div style="background: #F7F5FF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px; color: #5B3FD6">다음에 해 볼 것</b><span style="font-size: 16px; line-height: 1.6; color: #2F3445">{{ wr.next }}</span></div></sc-if>
 <div style="display: flex; gap: 10px">
 <button onClick="{{ wr.rewrite }}" style="flex: 1; border: 0; min-height: 56px; border-radius: 999px; background: #EAF7F3; color: #14886C; font-size: 18px; font-weight: 800">고쳐 쓰기</button>
@@ -1436,10 +1440,21 @@ class Component extends DCLogic {
   }
   essayRewrite() {
     var e = this.state.essay;
-    this.setState({ essay: Object.assign({}, e, { fb: null, prev: e.prev || e.text, note: '첨삭을 떠올리며 글을 고쳐 보세요. 다 고치면 다시 「첨삭 받기」를 눌러요.', err: '' }) });
+    this.setState({ essay: Object.assign({}, e, { fb: null, viewOnly: false, prev: e.prev || e.text, note: '첨삭을 떠올리며 글을 고쳐 보세요. 다 고치면 다시 「첨삭 받기」를 눌러요.', err: '' }) });
+  }
+  // 지난 글 목록 (따로 올린 글 + 토론 뒤에 쓴 글)
+  essayList() {
+    var out = [];
+    try { out = JSON.parse(localStorage.getItem('booktalk.' + window.BookTalk.host.child.id + '.essays') || '[]'); } catch (er) {}
+    this.state.sessions.forEach(function (x) { if (x.essay && x.essay.text) out.push(Object.assign({ at: x.id || 0 }, x.essay)); });
+    return out.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0); }).slice(0, 30);
   }
   closeWrite() {
     var e = this.state.essay;
+    var pc = window.BookTalk.parent.get();
+    if (e && e.fb && !e.viewOnly && !e.mailed && pc.email && pc.each) {
+      window.BookTalk.parent.sendEssay({ date: new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10), topic: e.topic || '', text: e.text, fb: e.fb }).catch(function () {});
+    }
     this.setState({ essay: null, screen: e && e.from === 'talk' ? 'done' : 'home' });
   }
 
@@ -2265,6 +2280,7 @@ class Component extends DCLogic {
       canWriteAfter: s.screen === 'done' && s.talkSubject === 'ko' && !(s.current && s.current.essay), goWriteAfter: function () { self.openWrite('talk'); },
       wr: (function () {
         var e = s.essay; if (!e) return {};
+        var past = e.fb || e.from !== 'home' ? [] : self.essayList();
         var fb = e.fb, band = (function (g) { g = String(g || ''); if (/중|고/.test(g)) return 'high'; var n = Number(g.replace(/[^0-9]/g, '')); return n >= 1 && n <= 2 ? 'low' : n >= 5 ? 'high' : 'mid'; })(s.meGrade);
         var guide = { low: '2~3문장으로 써 봐요 · 내 생각 → 이유', mid: '4~6문장으로 써 봐요 · 주장 → 이유 → 근거 → 마무리', high: '7~10문장으로 써 봐요 · 주장 → 이유 → 근거 → 반대 의견과 내 답 → 마무리' }[band];
         var o = {
@@ -2273,7 +2289,10 @@ class Component extends DCLogic {
           hasMemo: (e.memo || []).length > 0, memo: (e.memo || []).map(function (t) { return { text: t }; }),
           guide: guide, text: e.text || '', reading: e.reading, busy: e.busy, canSubmit: !e.busy && !e.reading, note: e.note, err: e.err,
           onPhoto: function (ev) { self.essayPhoto(ev); }, submit: function () { self.essaySubmit(); },
-          close: function () { self.closeWrite(); }, rewrite: function () { self.essayRewrite(); }, finish: function () { self.closeWrite(); }
+          close: function () { self.closeWrite(); }, rewrite: function () { self.essayRewrite(); }, finish: function () { self.closeWrite(); },
+          hasPast: past.length > 0, past: past.map(function (g) { return { date: g.date || '', topic: g.topic || '자유 글', head: String(g.text || '').slice(0, 90),
+            open: function () { self.setState({ essay: Object.assign({}, self.state.essay, { text: g.text, topic: g.topic || '', fb: g.fb || null, prev: '', viewOnly: true, savedAt: g.at, note: '', err: '' }) }); } }; }),
+          mailNote: fb && !e.viewOnly && (function () { var pc = window.BookTalk.parent.get(); return pc.email && pc.each ? '「마치기」를 누르면 부모님 이메일로 글과 첨삭을 보내요' : ''; })()
         };
         if (fb) Object.assign(o, {
           praise: fb.praise, better: fb.better || '', next: fb.next || '',
