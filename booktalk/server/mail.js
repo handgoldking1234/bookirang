@@ -36,6 +36,26 @@ function fixList(fixes) {
     (f.why ? `<br><span style="color:#6B7080">${esc(cut(f.why, 160))}</span>` : '') + '</p>').join('');
   return rows ? box(h('이렇게 말하면 더 좋아요') + rows) : '';
 }
+// 아이가 쓴 글과 첨삭 (논술)
+function essayBox(e) {
+  if (!e || !e.text) return '';
+  const fb = e.fb || {};
+  const parts = (fb.structure || []).slice(0, 5).map((x) => `${x.ok ? '✅' : '▫️'} ${esc(cut(x.part, 30))}`).join(' &nbsp; ');
+  const fixes = (fb.fixes || []).slice(0, 3).map((f) =>
+    `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#171C35">“${esc(cut(f.from, 140))}”<br><span style="color:#6B7080">${esc(cut(f.how || f.why, 180))}</span></p>`).join('');
+  return box(h('아이가 쓴 글') + (e.topic ? `<p style="margin:0 0 6px;font-size:13px;color:#6B7080">${esc(cut(e.topic, 100))}</p>` : '') +
+      `<p style="margin:0;font-size:15px;line-height:1.75;color:#171C35;white-space:pre-wrap">${esc(cut(e.text, 1500))}</p>`) +
+    (fb.praise ? box(h('글에서 잘한 점') + p(cut(fb.praise, 300))) : '') +
+    (parts ? box(h('글의 뼈대') + `<p style="margin:0;font-size:14px;line-height:1.8;color:#171C35">${parts}</p>`) : '') +
+    (fixes ? box(h('고쳐 보면 좋은 문장') + fixes) : '') +
+    (fb.next ? box(h('다음 글쓰기에는') + p(cut(fb.next, 300))) : '');
+}
+// 글 한 편 리포트 (첨삭을 받은 뒤)
+function essayMail(x) {
+  const name = cut(x.child, 12) || '아이';
+  const e = { text: x.text, topic: x.topic, fb: x.fb };
+  return { subject: `[북이랑] ${name}가 쓴 글과 첨삭`, html: wrap(`${name}가 글을 쓰고 첨삭을 받았어요`, `${cut(x.date, 10)} · 우리말 논술`, essayBox(e)) };
+}
 const d = (v, unit) => { const n = num(v); return n ? (n > 0 ? '+' : '') + n + (unit || '') : ''; };
 
 // 한 번의 대화 리포트
@@ -49,7 +69,8 @@ function sessionMail(x) {
     (goals ? box(h('오늘의 목표 표현') + goals) : '') +
     fixList(r.fixes) +
     ((r.expressions || []).length ? box(h('새로 써 본 표현') + p((r.expressions || []).slice(0, 5).map((e) => cut(e, 60)).join(' · '))) : '') +
-    (r.nextTip ? box(h('다음에는') + p(cut(r.nextTip, 300))) : '');
+    (r.nextTip ? box(h('다음에는') + p(cut(r.nextTip, 300))) : '') +
+    essayBox(x.essay);
   const name = cut(x.child, 12) || '아이';
   return { subject: `[북이랑] ${name}의 오늘 이야기: ${cut(x.title, 60)}`, html: wrap(`${name}가 오늘 「${cut(x.title, 60)}」 이야기를 했어요`, `${cut(x.date, 10)} · ${cut(x.sourceName, 10) || '북토킹'}`, inner) };
 }
@@ -107,7 +128,7 @@ async function send(body, ctx) {
   const limit = Number(process.env.MAIL_PER_DAY) || 8;
   if (await sentToday(ctx.childId, ctx.ip) >= limit) throw new Error('오늘은 메일을 더 보낼 수 없어요 (하루 ' + limit + '통)');
   const data = body.data && typeof body.data === 'object' ? body.data : {};
-  const m = body.kind === 'period' ? periodMail(data) : sessionMail(data);
+  const m = body.kind === 'period' ? periodMail(data) : body.kind === 'essay' ? essayMail(data) : sessionMail(data);
   const res = await fetch(RESEND_URL, {
     method: 'POST',
     headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },

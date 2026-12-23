@@ -9,7 +9,7 @@
   var BT = window.BookTalk;
   var KINDS = ['week', 'month', 'quarter', 'half', 'year'];
   var KO = { week: '주간', month: '월간', quarter: '분기', half: '6개월', year: '1년' };
-  var SRC = { book: '북토킹', topic: '오늘의 주제', free: '프리토킹', textbook: '교과서', novel: '원서' };
+  var SRC = { book: '북토킹', topic: '오늘의 주제', free: '프리토킹', textbook: '교과서', novel: '원서', title: '책 토론', issue: '오늘의 논제' };
 
   function key() { return 'booktalk.' + BT.host.child.id + '.parent'; }
   function get() {
@@ -83,8 +83,15 @@
     if (!email) return Promise.reject(new Error('부모님 이메일이 없어요'));
     return call({ task: 'mail', to: email, kind: 'session', data: {
       child: BT.host.child.name, title: x.title, date: x.date, sourceName: SRC[x.source] || '북토킹',
-      stats: x.stats, report: x.report || {}, goals: x.goals || []
+      stats: x.stats, report: x.report || {}, goals: x.goals || [], essay: x.essay || null
     } });
+  }
+
+  /* ---- 쓴 글과 첨삭 보내기 ---- */
+  function sendEssay(rec, to) {
+    var email = to || get().email;
+    if (!email) return Promise.reject(new Error('부모님 이메일이 없어요'));
+    return call({ task: 'mail', to: email, kind: 'essay', data: { child: BT.host.child.name, date: rec.date, topic: rec.topic || '', text: rec.text, fb: rec.fb || {} } });
   }
 
   /* ---- 기간 리포트 하나 만들어 보내기 ---- */
@@ -130,6 +137,6 @@
     }, Promise.resolve()).then(function () { return out; });
   }
 
-  BT.parent = { get: get, set: set, sendSession: sendSession, sendPeriod: sendPeriod, checkDue: checkDue, summarize: summarize, lastClosed: lastClosed, rangeLabel: rangeLabel, KO: KO,
+  BT.parent = { get: get, set: set, sendSession: sendSession, sendEssay: sendEssay, sendPeriod: sendPeriod, checkDue: checkDue, summarize: summarize, lastClosed: lastClosed, rangeLabel: rangeLabel, KO: KO,
     today: function () { return kst(new Date()).toISOString().slice(0, 10); } };
 })();
