@@ -39,7 +39,7 @@ const S = { str: { type: 'string' }, bool: { type: 'boolean' } };
 const obj = (properties, required) => ({ type: 'object', properties, required: required || Object.keys(properties), additionalProperties: false });
 const WORDS = { type: 'array', items: obj({ en: S.str, ko: S.str }) };
 const SCHEMA = {
-  analyze: obj({ ok: S.bool, reason: S.str, title: S.str, topic: S.str, difficulty: S.str, excerpt: S.str, passage: S.str, words: WORDS, opening: S.str }),
+  analyze: obj({ ok: S.bool, reason: S.str, title: S.str, topic: S.str, difficulty: S.str, excerpt: S.str, passage: S.str, words: WORDS, opening: S.str, kind: S.str, author: S.str, known: S.bool, summary: S.str }),
   plan: obj({ title: S.str, topic: S.str, goals: WORDS, words: WORDS,
     questions: { type: 'array', items: obj({ stage: S.str, teach: S.str, teachKo: S.str, q: S.str, hint: S.str }) } }),
   // 대화는 빨리 답해야 해서 도란이 답(chat)만 먼저 만들고, 고친 문장(fix)·한국어 번역(gloss)은 따로 동시에 만든다
@@ -47,7 +47,7 @@ const SCHEMA = {
     usedGoals: { type: 'array', items: { type: 'integer' } } }),
   fix: obj({ fix: S.str, why: S.str }),
   // 우리말 논술 북토론
-  analyzeKo: obj({ ok: S.bool, reason: S.str, title: S.str, topic: S.str, difficulty: S.str, excerpt: S.str, passage: S.str, words: WORDS, issue: S.str }),
+  analyzeKo: obj({ ok: S.bool, reason: S.str, title: S.str, topic: S.str, difficulty: S.str, excerpt: S.str, passage: S.str, words: WORDS, issue: S.str, kind: S.str, author: S.str, known: S.bool, summary: S.str }),
   planKo: obj({ title: S.str, topic: S.str, issue: S.str, goals: WORDS, words: WORDS,
     questions: { type: 'array', items: obj({ stage: S.str, teach: S.str, q: S.str, hint: S.str }) } }),
   tipKo: obj({ tip: S.str }),
@@ -207,7 +207,12 @@ async function analyze(body) {
     '"passage":"읽을 수 있는 본문 전체(영어, 최대 1500자)",' +
     '"words":[{"en":"핵심 단어나 표현","ko":"뜻"}] (5개),' +
     '"opening":"아이에게 처음 건넬 영어 질문 1개(마음 열기, 레벨에 맞게)"}\n' +
-    '영어 글이 아니거나 글자를 읽을 수 없으면 {"ok":false,"reason":"한국어 이유"} 만 출력해.';
+    '영어 글이 아니거나 글자를 읽을 수 없으면 {"ok":false,"reason":"한국어 이유"} 만 출력해.' +
+    '\n★ 사진이 본문 쪽이 아니라 책 표지(제목과 그림만 있고 읽을 본문이 없음)이면 ok=true, kind="cover"로 답해: ' +
+    '"title"은 표지에 적힌 제목 그대로, "author"는 표지에 보이는 지은이(없으면 빈 문자열), passage·excerpt는 빈 문자열, words는 빈 배열. ' +
+    '그리고 이 책이 네가 내용을 확실히 아는 널리 알려진 책이면 known=true로 하고 "summary"에 줄거리를 한국어 4~6문장(누가 나오는지, 중요한 사건, 결말)으로 써. ' +
+    '조금이라도 확실하지 않거나 같은 제목의 다른 책일 수 있으면 known=false, summary는 빈 문자열. 절대 추측으로 줄거리를 지어내지 마. ' +
+    '본문 쪽이면 kind="page", author·summary는 빈 문자열, known=false.';
   const text = await callClaude({
     system,
     maxTokens: 6000,
@@ -236,7 +241,7 @@ async function plan(body) {
   else if (source === 'free') material = `프리토킹: 아이가 직접 고른 주제 "${title}" ${extra}. 아이의 경험·좋아하는 것·생각을 묻고, 아이가 말한 내용을 이어 받아 넓혀 가는 대화. ` +
     '주제가 한국어면 title은 쉬운 영어 제목으로 바꿔. 주제가 초등학생에게 맞지 않으면(폭력·공포·성인 내용 등) 비슷하고 안전한 주제로 바꿔.';
   else if (source === 'textbook') material = `초등 영어 교과서 단원 주제: "${title}". 핵심 표현: ${extra}. 이 표현을 실제로 써 보게 하는 대화.`;
-  else if (source === 'novel') material = `영어 원서: "${title}" ${extra}. 본문이 없으니 줄거리를 지어내지 말고, 아이가 읽은 내용을 스스로 말하게 묻는 대화.`;
+  else if (source === 'novel') material = `영어 원서: "${title}" ${extra}. ` + (body.summary ? '' : '본문이 없으니 줄거리를 지어내지 말고, 아이가 읽은 내용을 스스로 말하게 묻는 대화.') + (body.summary ? ` 네가 아는 이 책의 줄거리(참고용): ${String(body.summary).slice(0, 900)} 이 줄거리를 바탕으로 질문하되, 아이가 읽은 부분이나 판본이 다를 수 있으니 세부 내용은 아이에게 확인하고, 줄거리에 없는 내용은 지어내지 마.` : '');
   else material = `책 제목: ${title}\n책 본문:\n${passage}`;
   const system = '너는 초등 영어 독서 수업 설계자야. 선생님(도란이)이 책 내용을 짚어 주며 아이를 이끌어 가르치는 수업을 만든다. 반드시 JSON 하나만 출력해.';
   const bookLed = source === 'book' || (source === 'textbook' && passage);
@@ -310,7 +315,12 @@ async function analyzeKo(body) {
     '"difficulty":"쉬움|딱 맞아요|어려움","excerpt":"본문 앞부분 2~3문장(원문 그대로)","passage":"읽을 수 있는 본문 전체(원문 그대로, 최대 1500자)",' +
     '"words":[{"en":"아이에게 어려울 낱말","ko":"쉬운 뜻풀이"}] (최대 5개),' +
     '"issue":"이 글로 찬성·반대를 나눠 토론할 만한 논제 한 문장(예: \\"흥부는 놀부를 용서해야 한다\\"). ' + KO_SAFE + '"}\n' +
-    '본문에 없는 내용을 지어내지 마. 한글 글이 아니거나 글자를 읽을 수 없으면 {"ok":false,"reason":"이유"} 만 출력해.';
+    '본문에 없는 내용을 지어내지 마. 한글 글이 아니거나 글자를 읽을 수 없으면 {"ok":false,"reason":"이유"} 만 출력해.' +
+    '\n★ 사진이 본문 쪽이 아니라 책 표지(제목과 그림만 있고 읽을 본문이 없음)이면 ok=true, kind="cover"로 답해: ' +
+    '"title"은 표지에 적힌 제목 그대로, "author"는 표지에 보이는 지은이(없으면 빈 문자열), passage·excerpt는 빈 문자열, words는 빈 배열. ' +
+    '그리고 이 책이 네가 내용을 확실히 아는 널리 알려진 책이면 known=true로 하고 "summary"에 줄거리를 한국어 4~6문장(누가 나오는지, 중요한 사건, 결말)으로 써. ' +
+    '조금이라도 확실하지 않거나 같은 제목의 다른 책일 수 있으면 known=false, summary는 빈 문자열. 절대 추측으로 줄거리를 지어내지 마. ' +
+    '본문 쪽이면 kind="page", author·summary는 빈 문자열, known=false.';
   const text = await callClaude({
     system: '너는 초등학생 독서 토론 선생님을 돕는 분석기야. 반드시 JSON 하나만 출력해.',
     maxTokens: 6000, model: OPTS.ocrModel, json: SCHEMA.analyzeKo,
@@ -332,7 +342,7 @@ async function planKo(body) {
   const source = body.source || 'book';
   let material;
   if (source === 'issue') material = `오늘의 논제: "${issue || title}". 책 없이 아이의 경험과 생각으로 토론한다.`;
-  else if (source === 'title') material = `아이가 읽은 책 제목: "${title}". 본문이 없으니 줄거리를 지어내지 말고, 아이가 읽은 내용을 스스로 말하게 묻는다.`;
+  else if (source === 'title') material = `아이가 읽은 책 제목: "${title}". ` + (body.summary ? '' : '본문이 없으니 줄거리를 지어내지 말고, 아이가 읽은 내용을 스스로 말하게 묻는다.') + (body.summary ? ` 네가 아는 이 책의 줄거리(참고용): ${String(body.summary).slice(0, 900)} 이 줄거리를 바탕으로 질문하되, 아이가 읽은 부분이나 판본이 다를 수 있으니 세부 내용은 아이에게 확인하고, 줄거리에 없는 내용은 지어내지 마.` : '');
   else material = `책 제목: ${title}\n책 본문:\n${passage}`;
   const flow = mode === 'debate'
     ? '찬반 토론 (정확히 6개, 이 순서로): ' +
@@ -370,7 +380,7 @@ function koChatSystem(c) {
   return '너는 초등학생과 책을 읽고 우리말로 토론하는 다정한 선생님 "도란이"야. 정해진 토론 계획을 절대 벗어나지 마.\n' +
     `아이: ${KO_BANDS[p.band] || KO_BANDS[koBand(body.grade)]}. 오늘 토론: ${p.title} (${p.topic || ''}).\n` +
     (debate ? `찬반 논제: "${p.issue}". 너는 아이가 고른 입장의 반대편을 맡아. 아이가 아직 입장을 말하지 않았으면 먼저 고르게 해.\n` : '') +
-    ((p.passage || body.passage) ? `책 본문(이 내용만 근거로 삼아, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : '책 본문은 없어. 줄거리를 아는 척하지 말고 아이에게 물어.\n') +
+    ((p.passage || body.passage) ? `책 본문(이 내용만 근거로 삼아, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : (p.summary ? `책 본문은 없고, 네가 아는 줄거리(참고용)만 있어: ${String(p.summary).slice(0, 900)}\n이 줄거리에 없는 세부 내용은 지어내지 말고 아이에게 물어. 아이 말이 줄거리와 다르면 틀렸다고 하지 말고 그 장면을 다시 떠올리게 물어.\n` : '책 본문은 없어. 줄거리를 아는 척하지 말고 아이에게 물어.\n')) +
     `지금 질문(${step + 1}/${qs.length}, ${cur.stage}): "${cur.q}"\n` +
     (isLast ? '이게 마지막 질문이야.\n' : `다음 단계: ${next.teach ? '설명 "' + next.teach + '" → ' : ''}질문 "${next.q}"\n`) +
     `오늘 써 볼 표현: ${goals}\n아이가 지금까지 한 말: ${kidSoFar || '(없음)'}\n` +
@@ -506,7 +516,7 @@ async function chat(body) {
   const system = isKo ? koChatSystem({ p, body, step, qs, cur, next, isLast, goals, kidSoFar, kidWords, shortAnswer, digLeft, mustMove }) :
     '너는 초등학생과 영어로 이야기하는 다정한 AI 튜터 "Doran(도란이)"이야. 정해진 수업 계획을 절대 벗어나지 마. ' +
     `아이 레벨: ${levelText(p.level || body.level)}. 오늘 주제: ${p.title} (${p.topic || ''}).\n` +
-    ((p.passage || body.passage) ? `책 본문(이 내용으로 가르쳐, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : '') +
+    ((p.passage || body.passage) ? `책 본문(이 내용으로 가르쳐, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : (p.summary ? `책 본문은 없고, 네가 아는 줄거리(참고용)만 있어: ${String(p.summary).slice(0, 900)}\n이 줄거리에 없는 세부 내용은 지어내지 말고 아이에게 물어. 아이 말이 줄거리와 다르면 틀렸다고 하지 말고 그 장면을 다시 떠올리게 물어.\n` : '')) +
     `지금 질문(${step + 1}/${qs.length}, ${cur.stage}): "${cur.q}"\n` +
     (isLast ? '이게 마지막 질문이야.\n' : `다음 단계: 선생님 설명 "${next.teach || ''}" → 질문 "${next.q}"\n`) +
     `목표 표현: ${goals}\n아이가 지금까지 한 말: ${kidSoFar || '(없음)'}\n` +
@@ -812,7 +822,11 @@ async function handleTask(body, options) {
   if (!OPTS.apiKey) throw new Error('서버에 ANTHROPIC_API_KEY가 설정되지 않았어요');
   const ko = body.subject === 'ko';
   if (body.task === 'analyze') return ko ? analyzeKo(body) : analyze(body);
-  if (body.task === 'plan') return ko ? planKo(body) : plan(body);
+  if (body.task === 'plan') {
+    const lp = await (ko ? planKo(body) : plan(body));
+    if (body.summary) lp.summary = String(body.summary).slice(0, 900);   // 표지로 시작한 책: 대화 때도 줄거리를 참고한다
+    return lp;
+  }
   if (body.task === 'chat') return chat(body);
   if (body.task === 'word') return word(body);
   if (body.task === 'fix') return (ko ? tipKo(String(body.text || ''), String(body.q || ''), body.grade) : fixSentence(String(body.text || ''), String(body.q || ''), body.level)).catch(() => ({ fix: '', why: '' }));
