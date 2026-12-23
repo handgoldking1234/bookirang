@@ -29,7 +29,8 @@ module.exports = async function (req, res) {
       openaiKey: process.env.OPENAI_API_KEY,
       ttsModel: process.env.OPENAI_TTS_MODEL,
       ttsVoice: process.env.OPENAI_TTS_VOICE,
-      sttModel: process.env.OPENAI_STT_MODEL
+      sttModel: process.env.OPENAI_STT_MODEL,
+      liveSttModel: process.env.OPENAI_LIVE_STT_MODEL
     });
     res.status(200).json(out);
   } catch (e) {
