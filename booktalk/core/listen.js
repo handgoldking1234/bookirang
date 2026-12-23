@@ -88,11 +88,11 @@
   var token = null, tokenP = null, liveFails = 0, live = null;
 
   // 받아 적기 전용 임시 열쇠 (10분짜리, 한 번 쓰고 버린다). 미리 받아 두면 마이크를 누르자마자 연결할 수 있다.
-  function fetchToken(words) {
-    var key = (words || []).join('|');
+  function fetchToken(words, lang) {
+    var key = (lang || '') + '#' + (words || []).join('|');
     if (token && token.key === key && token.expiresAt - Date.now() > 60000) return Promise.resolve(token);
     if (tokenP && tokenP.key === key) return tokenP;
-    var p = BT.api.call({ task: 'sttToken', words: words || [] }).then(function (r) {
+    var p = BT.api.call({ task: 'sttToken', words: words || [], lang: lang || '' }).then(function (r) {
       token = { value: r.value, model: r.model, expiresAt: r.expiresAt || Date.now() + 540000, key: key };
       tokenP = null; return token;
     }, function (e) { tokenP = null; liveFails++; throw e; });
@@ -102,7 +102,7 @@
 
   function liveOk() { return liveFails < 2 && !!window.WebSocket; }
 
-  function startLive(s, words) {
+  function startLive(s, words, lang) {
     if (!liveOk()) { info.live = '꺼짐'; return; }
     var ctx = wakeAudio();
     if (!ctx || !ctx.createScriptProcessor) { info.live = '지원 안 함'; return; }
@@ -139,7 +139,7 @@
       L.nodes = [src, proc, mute];
     } catch (e) { live = null; info.live = '소리 읽기 실패'; return; }
 
-    fetchToken(words).then(function (t) {
+    fetchToken(words, lang).then(function (t) {
       if (live !== L || L.dead) return;
       token = null;   // 한 번 쓴 열쇠는 다시 쓰지 않는다
       var ws = L.ws = new WebSocket(LIVE_URL, ['realtime', 'openai-insecure-api-key.' + t.value]);
@@ -220,7 +220,7 @@
             closeLive();
             info.sttMs = Date.now() - t0; info.path = path;   // 말 → 글자 바꾸는 데 걸린 시간, 쓴 길
             if (path === 'live') { info.liveMs = dur; liveFails = 0; }
-            if (o.live !== false && liveOk() && serverStt) fetchToken(words).catch(function () {});   // 다음 차례에 쓸 열쇠를 미리 받아 둔다
+            if (o.live !== false && liveOk() && serverStt) fetchToken(words, o.lang || '').catch(function () {});   // 다음 차례에 쓸 열쇠를 미리 받아 둔다
             state('idle');
             if (!text) { o.onError && o.onError('잘 듣지 못했어요. 다시 말해 볼까?'); return; }
             o.onText && o.onText(text);
@@ -229,7 +229,7 @@
           var upload = function () {
             if (uploading || settled) return; uploading = true;
             toBase64(blob)
-              .then(function (b64) { return BT.api.call({ task: 'transcribe', audio: b64, mime: type, words: words, durationMs: dur }); })
+              .then(function (b64) { return BT.api.call({ task: 'transcribe', audio: b64, mime: type, words: words, durationMs: dur, lang: o.lang || '' }); })
               .then(function (r) { if (livePending) liveFails++; done(r.text, 'server'); })
               .catch(function (er) { uploadErr = er; if (!livePending) giveUp(er); else setTimeout(function () { giveUp(er); }, 3000); });
           };
@@ -248,7 +248,7 @@
         state('listening');
         timer = setTimeout(function () { BT.listen.stop(); }, MAX_MS);
         watchSilence(s);
-        if (opts.live !== false) startLive(s, opts.words || []); else info.live = '안 씀';
+        if (opts.live !== false) startLive(s, opts.words || [], opts.lang || ''); else info.live = '안 씀';
       })
       .catch(function (e) {
         var n = e && e.name;
@@ -263,7 +263,7 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { fail('이 브라우저는 음성 인식을 지원하지 않아요. 아래 칸에 써 주세요.'); return; }
     sr = new SR();
-    sr.lang = 'en-US'; sr.interimResults = false; sr.maxAlternatives = 1;
+    sr.lang = opts.lang === 'ko' ? 'ko-KR' : 'en-US'; sr.interimResults = false; sr.maxAlternatives = 1;
     var got = false;
     info = { path: 'browser' };
     sr.onresult = function (ev) { got = true; var t = ev.results[0][0].transcript; cleanup(); state('idle'); opts.onText && opts.onText(t); };
@@ -293,7 +293,7 @@
     },
     isActive: function () { return !!(rec || sr); },
     // 곧 말할 차례면 받아 적기 열쇠를 미리 받아 둔다 (마이크를 누르자마자 연결되게)
-    prepare: function (words) { check().then(function (ok) { if (ok && canRecord() && liveOk()) fetchToken(words || []).catch(function () {}); }); },
+    prepare: function (words, lang) { check().then(function (ok) { if (ok && canRecord() && liveOk()) fetchToken(words || [], lang || '').catch(function () {}); }); },
     info: function () { return info; },
     mode: function () { return serverStt === true && canRecord() ? 'server' : 'browser'; },
     isNatural: function () { return serverStt === true; },

@@ -4,11 +4,13 @@
   var STOP = {};
   'a an the and or but so to of in on at for with is am are was were be been it its this that i you he she we they me my your his her our their them us do does did not no yes yeah oh um uh very really just there here what why how when where who because like'
     .split(' ').forEach(function (w) { STOP[w] = 1; });
-  function tok(s) { return (String(s || '').toLowerCase().match(/[a-z']+/g) || []); }
+  function tokEn(s) { return (String(s || '').toLowerCase().match(/[a-z']+/g) || []); }
+  var tok = tokEn;
   function dayKey(d) { return d.toISOString().slice(0, 10); }
 
   /* 한 번의 북토킹 → 숫자 */
-  function calc(msgs, analysis, start, end, hints, turns) {
+  function calc(msgs, analysis, start, end, hints, turns, ko) {
+    var tok = ko ? function (t) { return String(t || '').match(/[가-힣A-Za-z0-9]+/g) || []; } : tokEn;   // 우리말 토론은 어절 단위
     var kid = msgs.filter(function (m) { return m.role === 'kid'; }).map(function (m) { return m.text; });
     var tutor = msgs.filter(function (m) { return m.role === 'tutor'; }).map(function (m) { return m.text; });
     var kidWords = [].concat.apply([], kid.map(tok));
