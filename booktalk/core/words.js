@@ -25,12 +25,12 @@
 
   var disk = read(cacheKey(), {});
 
-  function lookup(word, sentence, level) {
+  function lookup(word, sentence, level, lang, grade) {
     var k = norm(word);
     if (mem[k]) return Promise.resolve(mem[k]);
     if (disk[k]) { mem[k] = disk[k]; return Promise.resolve(disk[k]); }
     if (!inflight[k]) {
-      inflight[k] = BT.api.call({ task: 'word', word: word, sentence: sentence || '', level: level })
+      inflight[k] = BT.api.call({ task: 'word', word: word, sentence: sentence || '', level: level, lang: lang || '', grade: grade || '' })
         .then(function (r) {
           mem[k] = r; delete inflight[k];
           disk[k] = r;

@@ -655,7 +655,26 @@ async function glossKo(reply) {
 }
 
 // 3-1) 단어 카드: 아이가 누른 낱말 → 기본형, 발음 기호, 뜻, 쉬운 예문 (대화 중에 바로 떠야 해서 생각 없이 빠르게)
+async function wordKo(body) {
+  const w = String(body.word || '').trim();
+  if (!/^[가-힣]{1,15}$/.test(w)) throw new Error('우리말 낱말이 아니에요');
+  const sentence = String(body.sentence || '').replace(/\s+/g, ' ').slice(0, 300);
+  const prompt =
+    `아이: ${KO_BANDS[koBand(body.grade)]}\n누른 말: "${w}"\n` + (sentence ? `이 말이 나온 문장: "${sentence}"\n` : '') +
+    '초등학생용 우리말 낱말 카드를 만들어.\n' +
+    'word: 조사와 어미를 뗀 기본형 (예: "욕심을"→"욕심", "뉘우쳤어요"→"뉘우치다", "커다란"→"커다랗다").\n' +
+    'ipa: 빈 문자열.\npos: 품사 한 낱말 (명사, 동사, 형용사, 부사 등).\n' +
+    'ko: 문장 속 뜻에 맞는 쉬운 뜻풀이 (초등학생 말로 한 문장 이내, 어려운 한자어 없이).\n' +
+    'example: word를 넣은 쉬운 예문 1개 (아이 생활과 가까운 내용, 존댓말 아님).\nexampleKo: 비슷한 말이 있으면 "비슷한 말: ○○" 형식으로, 없으면 빈 문자열.\n' +
+    '뜻이 없는 말(조사만 있는 말 등)이면 ok=false로 하고 나머지는 빈 문자열.\nJSON 하나만 출력.';
+  const r = parseJson(await callClaude({ system: '너는 초등학생용 우리말 낱말 사전을 만드는 선생님이야. 반드시 JSON 하나만 출력해.',
+    messages: [{ role: 'user', content: prompt }], maxTokens: 1000, model: OPTS.chatModel, json: SCHEMA.word, fast: true }));
+  if (r.ok === false || !r.word) throw new Error('뜻을 찾지 못했어요');
+  return { word: String(r.word).slice(0, 20), ipa: '', pos: String(r.pos || '').slice(0, 10), ko: String(r.ko || '').slice(0, 80),
+    example: String(r.example || '').slice(0, 120), exampleKo: String(r.exampleKo || '').slice(0, 60), lang: 'ko' };
+}
 async function word(body) {
+  if (body.lang === 'ko' || /[가-힣]/.test(String(body.word || ''))) return wordKo(body);
   const w = String(body.word || '').trim().replace(/[’]/g, "'");
   if (!/^[A-Za-z][A-Za-z'-]{0,30}$/.test(w)) throw new Error('영어 낱말이 아니에요');
   const sentence = String(body.sentence || '').replace(/\s+/g, ' ').slice(0, 300);
@@ -723,6 +742,7 @@ async function period(body) {
   const fixes = (Array.isArray(body.fixes) ? body.fixes : []).slice(0, 12).map((f) => `${String(f.from || '').slice(0, 100)} → ${String(f.to || '').slice(0, 100)}`).join('\n');
   const prompt =
     `${KIND_KO[kind]} 리포트 (${String(body.range || '').slice(0, 40)}), 아이 레벨: ${levelText(body.level)}\n` +
+    (body.subjects ? `이번 기간에 한 것: 영어 북토킹 ${Number(body.subjects.en) || 0}회, 우리말 논술 토론 ${Number(body.subjects.ko) || 0}회, 첨삭 받은 글 ${Number(body.subjects.essays) || 0}편. 한 과목만 했으면 그 과목만 이야기하고, 둘 다 했으면 영어와 논술을 나눠서 말해. 논술은 주장·이유·근거를 들어 말했는지를 봐.\n` : '') +
     `이번 기간 숫자: ${JSON.stringify(pick(body.cur))}\n바로 앞 같은 기간: ${JSON.stringify(pick(body.prev))}\n` +
     `이야기한 것: ${sample(body.titles, 20, 40).join(', ')}\n` +
     `기간 초반 아이 문장: ${sample(body.early, 6, 120).join(' / ')}\n기간 후반 아이 문장: ${sample(body.late, 6, 120).join(' / ')}\n` +
@@ -730,7 +750,7 @@ async function period(body) {
     '학부모에게 보낼 한국어 분석을 써. 숫자를 지어내지 말고 위 숫자와 문장만 근거로. 앞 기간과 비교해 달라진 점을 구체적으로. 칭찬을 먼저, 부족한 점은 다음에 할 일로 바꿔서.\n' +
     '형식: {"summary":"한눈에 보기 2문장","strengths":["좋아진 점, 근거 포함 한 문장"] (2~3개),"improve":["더 연습하면 좋은 점 한 문장"] (1~2개),' +
     '"nextPlan":"다음 기간 학습 제안 1~2문장(횟수·주제 등 구체적으로)","parentTip":"집에서 부모가 도와줄 수 있는 쉬운 방법 1~2문장"}';
-  const text = await callClaude({ system: '너는 초등 영어 말하기 학습 기록을 분석해 학부모에게 알려 주는 리포트 작성기야. 반드시 JSON 하나만 출력해.',
+  const text = await callClaude({ system: '너는 초등학생의 영어 말하기와 우리말 독서 토론 학습 기록을 분석해 학부모에게 알려 주는 리포트 작성기야. 반드시 JSON 하나만 출력해.',
     messages: [{ role: 'user', content: prompt }], maxTokens: 6000, model: OPTS.chatModel, json: SCHEMA.period });
   const r = parseJson(text);
   r.strengths = (r.strengths || []).slice(0, 3); r.improve = (r.improve || []).slice(0, 2);

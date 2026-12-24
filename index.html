@@ -1196,12 +1196,12 @@ body{display:block;background:#FFFFFF !important}
 <span style="color: #8A8FA0; padding-top: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></span>
 </button>
 </sc-if>
-<div style="margin-top: 8px; background: #F7F5FF; border-radius: 22px; padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<sc-if value="{{ wc.showPron }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 8px; background: #F7F5FF; border-radius: 22px; padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
 <sc-if value="{{ wc.pronIdle }}" hint-placeholder-val="{{ true }}"><span style="font-size: 15px; color: #6B7080">들어 보고 따라 말해 봐!</span><button onClick="{{ wc.checkPron }}" style="border: 0; min-height: 48px; padding: 0 22px; border-radius: 999px; background: #EAE4FF; color: #5B3FD6; font-size: 18px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; font-family: inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>발음 확인</button></sc-if>
 <sc-if value="{{ wc.pronListening }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; color: #5B3FD6"><span class="recdot"></span>듣고 있어요… 「{{ wc.word }}」</span><button onClick="{{ wc.stopPron }}" style="border: 0; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #7B5CF5; color: #FFF; font-size: 16px; font-weight: 800; font-family: inherit">다 말했어요</button></sc-if>
 <sc-if value="{{ wc.pronChecking }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 8px; font-size: 16px; color: #6B7080"><span style="width: 18px; height: 18px; border-radius: 50%; border: 3px solid #E6E8EF; border-top-color: #7B5CF5; animation: spin .8s linear infinite"></span>발음을 확인하고 있어요…</span></sc-if>
 <sc-if value="{{ wc.pronDone }}" hint-placeholder-val="{{ false }}"><b style="font-size: 20px; color: {{ wc.pronColor }}">{{ wc.pronTitle }}</b><span style="font-size: 15px; color: #6B7080">{{ wc.pronNote }}</span><button onClick="{{ wc.checkPron }}" style="border: 0; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #EAE4FF; color: #5B3FD6; font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; font-family: inherit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>한 번 더</button></sc-if>
-</div>
+</div></sc-if>
 <sc-if value="{{ wc.saveNote }}" hint-placeholder-val="{{ false }}"><span style="align-self: center; font-size: 14px; color: #5B3FD6; font-weight: 700">{{ wc.saveNote }}</span></sc-if>
 </div>
 </sc-if>
@@ -1858,7 +1858,7 @@ class Component extends DCLogic {
   fetchWord() {
     var self = this, ws = this.state.ws;
     if (!ws) return;
-    window.BookTalk.words.lookup(ws.tok, ws.sentence, this.state.level)
+    window.BookTalk.words.lookup(ws.tok, ws.sentence, this.state.level, /[가-힣]/.test(ws.tok) ? 'ko' : '', this.state.meGrade)
       .then(function (c) { var cur = self.state.ws; if (cur && cur.tok === ws.tok) self.setState({ ws: Object.assign({}, cur, { card: c, loading: false, err: '' }) }); })
       .catch(function () { var cur = self.state.ws; if (cur && cur.tok === ws.tok) self.setState({ ws: Object.assign({}, cur, { loading: false, err: '뜻을 찾지 못했어요. 눌러서 다시 찾기' }) }); });
   }
@@ -2045,14 +2045,14 @@ class Component extends DCLogic {
 
     /* --- 대화 화면 --- */
     var koTalk = s.talkSubject === 'ko';   // 지금 대화가 우리말 논술 토론인지
-    var wordBtns = function (ws) { return (ws || []).map(function (w) { return { en: w.en, ko: w.ko, say: function () { if (koTalk) self.say(w.en + '. ' + w.ko); else self.openWord(w.en, ''); } }; }); };
+    var wordBtns = function (ws) { return (ws || []).map(function (w) { return { en: w.en, ko: w.ko, say: function () { self.openWord(w.en, ''); } }; }); };
     // 글을 낱말 단위로 나눈다: 영어 낱말은 누르면 단어 카드, 나머지(띄어쓰기·문장부호)는 그대로
     var WD = window.BookTalk.words, savedSet = {};
     WD.list().forEach(function (x) { savedSet[WD.norm(x.word)] = 1; });
     var openTok = s.ws ? WD.norm(s.ws.tok) : '';
     var toks = function (text, key) {
       text = String(text || '');
-      var out = [], last = 0, RX = /[A-Za-z]+(?:['’][A-Za-z]+)*/g, mm;
+      var out = [], last = 0, RX = koTalk ? /[가-힣]+/g : /[A-Za-z]+(?:['’][A-Za-z]+)*/g, mm;
       var sentenceAt = function (i, j) {   // 낱말이 들어 있는 문장 (뜻을 문장에 맞게 찾으려고)
         var a = Math.max(text.lastIndexOf('.', i - 1), text.lastIndexOf('!', i - 1), text.lastIndexOf('?', i - 1), text.lastIndexOf('\n', i - 1)) + 1;
         var b = text.slice(j).search(/[.!?\n]/); b = b < 0 ? text.length : j + b + 1;
@@ -2308,7 +2308,7 @@ class Component extends DCLogic {
       pickEn: function () { self.setSubject('en'); }, pickKo: function () { self.setSubject('ko'); },
       goKoBook: function () { self.openKoBook(); }, koIssue: koIssue, goKoIssue: function () { self.koFromIssue(koIssue); },
       goKoTitle: function (e) { e.preventDefault(); var b = document.getElementById('koTitleBox'); self.koFromTitle(b ? b.value : ''); },
-      talkTip: koTalk ? '정답은 없어요 · 내 생각을 이유와 함께 말해 봐요' : '모르는 단어는 눌러 봐 · 한국어로 말해도 괜찮아!', typedPh: koTalk ? '말 대신 써도 돼요' : '말 대신 써도 돼요',
+      talkTip: koTalk ? '모르는 낱말은 눌러 봐요 · 내 생각을 이유와 함께 말해요' : '모르는 단어는 눌러 봐 · 한국어로 말해도 괜찮아!', typedPh: koTalk ? '말 대신 써도 돼요' : '말 대신 써도 돼요',
       isHome: s.screen === 'home', isConfirm: s.screen === 'confirm', isTalk: s.screen === 'talk',
       isDone: s.screen === 'done', isReport: s.screen === 'report', isStats: s.screen === 'stats', isShelf: s.screen === 'shelf',
       isReview: s.screen === 'review', isPlan: s.screen === 'plan' && !koSel, isPlanKo: s.screen === 'plan' && koSel, isRank: s.screen === 'rank',
@@ -2374,6 +2374,8 @@ class Component extends DCLogic {
         var c = ws.card || {}, word = c.word || ws.tok, saved = WD.isSaved(word);
         var ex = c.example || '', hit = word ? ex.search(new RegExp('\\b' + word.replace(/[^A-Za-z']/g, '') + '[A-Za-z]*', 'i')) : -1;
         var hitLen = hit > -1 ? (ex.slice(hit).match(/^[A-Za-z']+/) || [''])[0].length : 0;
+        var isKoWord = /[가-힣]/.test(word);
+        if (isKoWord) { var stem = word.length > 1 ? word.replace(/다$/, '') : word; hit = stem ? ex.indexOf(stem) : -1; hitLen = hit > -1 ? stem.length : 0; }
         var good = ws.score >= 0.8, near = ws.score >= 0.5;
         var canSave = !!(ws.card || ws.knownKo);
         return {
@@ -2386,6 +2388,7 @@ class Component extends DCLogic {
           saveStyle: 'width:52px;height:52px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;' + (saved ? 'background:#EAE4FF;color:#7B5CF5' : 'background:#F2F3F7;color:#171C35') + (canSave ? '' : ';opacity:.4'),
           toggleSave: function () { self.toggleSaveWord(); }, saveNote: ws.saveNote || '',
           checkPron: function () { self.checkPron(); }, stopPron: function () { window.BookTalk.listen.stop(); },
+          showPron: !isKoWord,
           pronIdle: ws.pron === 'idle', pronListening: ws.pron === 'listening', pronChecking: ws.pron === 'checking', pronDone: ws.pron === 'done',
           pronTitle: good ? '정확해요! 🎉' : near ? '거의 비슷해요! 👍' : '다시 한 번 해 볼까?',
           pronColor: good ? '#1F9D55' : near ? '#5B3FD6' : '#B42318',
