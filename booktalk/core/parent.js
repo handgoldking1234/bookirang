@@ -106,7 +106,8 @@
     var titles = cur.list.map(function (x) { return x.title; });
     var range = rangeLabel(kind, r);
     return call({ task: 'period', kind: kind, range: range, level: BT.host.child.level, cur: strip(cur), prev: strip(prev),
-      titles: titles, early: kidLines(cur.list, false), late: kidLines(cur.list, true), fixes: fixes.slice(-12) })
+      titles: titles, early: kidLines(cur.list, false), late: kidLines(cur.list, true), fixes: fixes.slice(-12),
+      subjects: { en: cur.list.filter(function (x) { return x.subject !== 'ko'; }).length, ko: cur.list.filter(function (x) { return x.subject === 'ko'; }).length, essays: cur.list.filter(function (x) { return x.essay; }).length } })
       .catch(function () { return {}; })   // 분석이 실패해도 숫자 리포트는 보낸다
       .then(function (an) {
         var data = { kind: kind, child: BT.host.child.name, range: range, analysis: an, cur: strip(cur), prev: strip(prev), fixes: fixes.slice(-5), titles: titles };
