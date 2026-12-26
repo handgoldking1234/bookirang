@@ -26,8 +26,22 @@
   if (host.mode === 'standalone') {
     try { Object.assign(host.child, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch (e) {}
   }
+  // 튜터 이름: 아이가 '내 정보'에서 직접 지어 줄 수 있다 (한글·영문·숫자 8자까지, 비우면 기본 이름)
+  var TKEY = 'booktalk.tutor', baseTutor = host.tutorName;
+  function cleanTutor(v) { return String(v || '').replace(/[^가-힣a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8); }
+  if (host.mode === 'standalone') {
+    try { var tv = cleanTutor(localStorage.getItem(TKEY)); if (tv) host.tutorName = tv; } catch (e) {}
+  }
   window.BookTalk = window.BookTalk || {};
   window.BookTalk.host = host;
+  // 튜터 이름에 조사를 붙인다: tn() 이름만, tn('ga') 이/가, tn('eun') 은/는, tn('wa') 와/과, tn('eul') 을/를
+  window.BookTalk.tn = function (p) {
+    var n = host.tutorName || baseTutor, c = n.charCodeAt(n.length - 1), end;
+    if (c >= 0xAC00 && c <= 0xD7A3) end = (c - 0xAC00) % 28 !== 0;            // 받침이 있는지
+    else end = /[bcdfgjklmnpqrstvxz013678]$/i.test(n);                        // 영문·숫자는 소리로 어림한다
+    var J = { ga: ['이', '가'], eun: ['은', '는'], wa: ['과', '와'], eul: ['을', '를'] }[p];
+    return J ? n + J[end ? 0 : 1] : n;
+  };
   window.BookTalk.profile = {
     editable: host.mode === 'standalone',
     save: function (c) {
@@ -37,6 +51,14 @@
       host.child.level = Math.min(5, Math.max(1, Number(c.level) || host.child.level));
       try { localStorage.setItem(PKEY, JSON.stringify({ name: host.child.name, grade: host.child.grade, level: host.child.level })); } catch (e) {}
       return host.child;
+    },
+    tutorDefault: baseTutor,
+    saveTutor: function (v) {
+      if (host.mode !== 'standalone') return host.tutorName;
+      var n = cleanTutor(v);
+      host.tutorName = n || baseTutor;
+      try { if (n && n !== baseTutor) localStorage.setItem(TKEY, n); else localStorage.removeItem(TKEY); } catch (e) {}
+      return host.tutorName;
     }
   };
 })();

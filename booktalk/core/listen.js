@@ -6,6 +6,8 @@
  *
  * BookTalk.listen.start({ words, onText, onError, onState })  — 말하기 시작
  * BookTalk.listen.stop()                                         — 다 말했어요 (녹음 끝 → 글자로)
+ * BookTalk.listen.cancel()                                       — 녹음을 보내지 않고 버린다
+ * start 옵션 auto:true — 저절로 켠 마이크. waitMs 동안 말이 없으면 보내지 않고 onQuiet()을 부른다
  * 녹음은 글자로 바꾼 뒤 바로 버린다 (아이 목소리를 저장하지 않음).
  */
 (function () {
@@ -61,7 +63,7 @@
       if (!ctx) return;
       var src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
       an.fftSize = 1024; src.connect(an);
-      var buf = new Uint8Array(an.fftSize), spoke = false, quietSince = Date.now(), start = Date.now(), floor = 0;
+      var buf = new Uint8Array(an.fftSize), spoke = false, quietSince = Date.now(), start = Date.now(), floor = 0, run = 0;
       vad = { src: src, iv: setInterval(function () {
         an.getByteTimeDomainData(buf);
         var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
@@ -70,9 +72,14 @@
         info.level = Math.max(info.level || 0, Math.min(1, rms * 8));
         if (now - start < 400) { floor = Math.min(0.04, Math.max(floor, rms)); return; }   // 처음 0.4초로 주변 소음 크기를 잰다 (바로 말해도 너무 높게 잡지 않게)
         var loud = rms > Math.max(0.02, floor * 2.2);
-        if (loud) { spoke = true; quietSince = now; }
+        var auto = !!(opts && opts.auto);
+        // 저절로 켜진 마이크는 잠깐 난 소리(문 닫는 소리 등)에 속지 않게, 0.3초 넘게 이어진 소리만 말로 본다
+        run = loud ? run + 1 : 0;
+        if (loud) { quietSince = now; if (!auto || run >= 3) spoke = true; }
         if (spoke && now - quietSince > 900) BT.listen.stop();
-        else if (!spoke && now - start > 8000) BT.listen.stop();
+        else if (!spoke && now - start > ((opts && opts.waitMs) || 8000)) {
+          if (auto) quiet(); else BT.listen.stop();
+        }
       }, 100) };
     } catch (e) { vad = null; }
   }
@@ -194,6 +201,12 @@
   }
 
   function state(s) { opts && opts.onState && opts.onState(s); }
+  // 녹음을 보내지 않고 버린다 (자동 듣기에서 아무 말이 없었거나, 화면을 떠났을 때)
+  function discard() {
+    if (rec) { try { rec.onstop = null; rec.ondataavailable = null; if (rec.state !== 'inactive') rec.stop(); } catch (e) {} }
+    cleanup(); closeLive(); state('idle');
+  }
+  function quiet() { var o = opts; discard(); o && o.onQuiet && o.onQuiet(); }
   function fail(msg) { cleanup(); closeLive(); state('idle'); opts && opts.onError && opts.onError(msg); }
 
   function startRecording() {
@@ -291,6 +304,7 @@
       if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { fail('녹음을 멈추지 못했어요'); } return; }
       if (sr) { try { sr.stop(); } catch (e) {} }
     },
+    cancel: function () { if (rec || sr) discard(); },
     isActive: function () { return !!(rec || sr); },
     // 곧 말할 차례면 받아 적기 열쇠를 미리 받아 둔다 (마이크를 누르자마자 연결되게)
     prepare: function (words, lang) { check().then(function (ok) { if (ok && canRecord() && liveOk()) fetchToken(words || [], lang || '').catch(function () {}); }); },

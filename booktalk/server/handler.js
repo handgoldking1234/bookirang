@@ -374,10 +374,19 @@ async function planKo(body) {
 }
 
 // 3-ko) 대화용 지시문: 영어 대화(chat)와 같은 출력 형식을 쓴다
+// 아이가 지어 준 튜터 이름 (한글·영문·숫자 8자까지만 받는다. 없으면 기본 이름)
+function tutorOf(body) {
+  return String((body && body.tutor) || '').replace(/[^가-힣a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+}
+function tutorLine(body) {
+  const n = tutorOf(body);
+  return n && n !== '도란이' ? `네 이름은 "${n}"이야(아이가 지어 준 이름). 아이가 이름을 묻거나 부르면 그 이름으로 답해. ` : '';
+}
+
 function koChatSystem(c) {
   const { p, body, step, qs, cur, next, isLast, goals, kidSoFar, kidWords, shortAnswer, digLeft, mustMove } = c;
   const debate = p.mode === 'debate';
-  return '너는 초등학생과 책을 읽고 우리말로 토론하는 다정한 선생님 "도란이"야. 정해진 토론 계획을 절대 벗어나지 마.\n' +
+  return '너는 초등학생과 책을 읽고 우리말로 토론하는 다정한 선생님 "도란이"야. 정해진 토론 계획을 절대 벗어나지 마.\n' + tutorLine(body) +
     `아이: ${KO_BANDS[p.band] || KO_BANDS[koBand(body.grade)]}. 오늘 토론: ${p.title} (${p.topic || ''}).\n` +
     (debate ? `찬반 논제: "${p.issue}". 너는 아이가 고른 입장의 반대편을 맡아. 아이가 아직 입장을 말하지 않았으면 먼저 고르게 해.\n` : '') +
     ((p.passage || body.passage) ? `책 본문(이 내용만 근거로 삼아, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : (p.summary ? `책 본문은 없고, 네가 아는 줄거리(참고용)만 있어: ${String(p.summary).slice(0, 900)}\n이 줄거리에 없는 세부 내용은 지어내지 말고 아이에게 물어. 아이 말이 줄거리와 다르면 틀렸다고 하지 말고 그 장면을 다시 떠올리게 물어.\n` : '책 본문은 없어. 줄거리를 아는 척하지 말고 아이에게 물어.\n')) +
@@ -514,7 +523,7 @@ async function chat(body) {
   const digLeft = kidTurnsAll >= 16 ? 0 : Math.max(0, (shortAnswer ? 2 : 1) - deep);
 
   const system = isKo ? koChatSystem({ p, body, step, qs, cur, next, isLast, goals, kidSoFar, kidWords, shortAnswer, digLeft, mustMove }) :
-    '너는 초등학생과 영어로 이야기하는 다정한 AI 튜터 "Doran(도란이)"이야. 정해진 수업 계획을 절대 벗어나지 마. ' +
+    '너는 초등학생과 영어로 이야기하는 다정한 AI 튜터 "Doran(도란이)"이야. 정해진 수업 계획을 절대 벗어나지 마. ' + tutorLine(body) +
     `아이 레벨: ${levelText(p.level || body.level)}. 오늘 주제: ${p.title} (${p.topic || ''}).\n` +
     ((p.passage || body.passage) ? `책 본문(이 내용으로 가르쳐, 지어내지 마): ${String(p.passage || body.passage).slice(0, 1500)}\n` : (p.summary ? `책 본문은 없고, 네가 아는 줄거리(참고용)만 있어: ${String(p.summary).slice(0, 900)}\n이 줄거리에 없는 세부 내용은 지어내지 말고 아이에게 물어. 아이 말이 줄거리와 다르면 틀렸다고 하지 말고 그 장면을 다시 떠올리게 물어.\n` : '')) +
     `지금 질문(${step + 1}/${qs.length}, ${cur.stage}): "${cur.q}"\n` +
