@@ -46,10 +46,11 @@
       if (!pill) {
         pill = document.createElement('button');
         pill.type = 'button';
-        pill.textContent = '🔊 눌러서 도란이 말 듣기';
+        
         pill.setAttribute('style', 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:12px 20px;min-height:48px;background:#171C35;color:#FFFFFF;font:700 16px/1 inherit;box-shadow:0 6px 20px rgba(23,28,53,.25)');
         pill.addEventListener('click', function (e) { e.stopPropagation(); });   // 실제 재생은 pointerdown(onTap)에서
       }
+      pill.textContent = '🔊 눌러서 ' + (BT.tn ? BT.tn() : '도란이') + ' 말 듣기';
       if (!pill.parentNode) document.body.appendChild(pill);
     } catch (e) {}
   }
